@@ -147,6 +147,7 @@ async function push(){
   busy=false;if(dirty)return push();return ok;
 }
 const save=()=>{local();if(G){pending=true;setSt('Cambios pendientes…');clearTimeout(timer);timer=setTimeout(push,1200)}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G&&!pending&&!busy)pull().then(r=>{if(r==='ok'){setSt('Sincronizado con GitHub ✓','pos');render()}}).catch(()=>{})});
 window.addEventListener('beforeunload',e=>{if(G&&pending){e.preventDefault();e.returnValue=''}});
 function vSync(){const g=G||{};return `<div class="card"><h2>Guardar en GitHub</h2>
   <p class="note" style="margin:0 0 12px">Tus datos se guardan en el archivo datos.json de un repositorio privado tuyo y se cargan al abrir la app en cualquier dispositivo. El token se queda solo en este navegador.</p>
