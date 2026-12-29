@@ -196,6 +196,11 @@ function periods(){
       r.ahorro=r.inc-r.gasto;
       const allMs=[];for(let i=mIdx(prev.m)+1;i<=mIdx(m);i++)allMs.push(Math.floor((i-1)/12)+'-'+String((i-1)%12+1).padStart(2,'0'));
       r.rev=S.tx.length?txSpend(allMs):null;
+      r.toInv=r.invd;
+      if(r.rev!=null&&r.rev>0){ // gasto real del extracto; lo invertido y la rentabilidad se deducen de él
+        r.calc=r.gasto;r.gasto=r.rev;r.src='rev';r.ahorro=r.inc-r.gasto;
+        r.toInv=r.inc-r.gasto-(r.liq-prev.liq)-(r.deb-prev.deb);r.rent=r.dnet-r.ahorro;
+      }
     }
     prev=r;return r;
   });
@@ -219,12 +224,12 @@ function vPanel(){
   <div class="kpi"><div class="l">Patrimonio · ${mName(last.m)}</div><div class="v">${eur(last.net)}</div><div class="s">${P.length>1?sg(last.dnet)+' desde '+mName(P[P.length-2].m):''}</div></div>
   <div class="kpi"><div class="l">Tasa de ahorro (último periodo)</div><div class="v">${last.ms&&last.inc?pct(last.ahorro/last.inc):'—'}</div><div class="s">${last.ms?'Gasto '+eur(last.gasto)+' de '+eur(last.inc)+' ingresados':''}</div></div>
   <div class="kpi"><div class="l">Colchón de liquidez</div><div class="v">${avgG>0?(last.liq/avgG).toLocaleString('es-ES',{maximumFractionDigits:1})+' meses':'—'}</div><div class="s">${eur(last.liq)} líquidos · gasto medio ${eur(avgG)}/mes</div></div>
-  <div class="kpi"><div class="l">Rentabilidad de mercado acumulada</div><div class="v">${sg(sumRent)}</div><div class="s">Subida de inversiones menos lo aportado</div></div></div>`;
+  <div class="kpi"><div class="l">Rentabilidad de mercado acumulada</div><div class="v">${sg(sumRent)}</div><div class="s">Lo que ha crecido tu patrimonio sin contar tu ahorro</div></div></div>`;
   h+=`<div class="two"><div class="card"><h2>Evolución del patrimonio</h2>${lineChart(P)}</div>
   <div class="card"><h2>Reparto · ${mName(last.m)}</h2>${bars(Object.keys(TYPES).map(t=>({n:TYPES[t].n,c:TYPES[t].c,v:tot(last.m,a=>a.type===t)})),last.net)}</div></div>`;
-  h+=`<div class="card"><h2>Resumen por periodo</h2><div class="scroll"><table><tr><th>Mes</th><th>Ingresos</th><th>Invertido</th><th>Gasto real (calculado)</th><th>Gasto Revolut</th><th>Ahorro</th><th>Rentab. mercado</th><th>Var. patrimonio</th><th>Patrimonio</th></tr>
-  ${P.slice().reverse().map(p=>`<tr><td>${mName(p.m)}${p.n>1?` <span class="mute">(${p.n} meses)</span>`:''}</td><td>${p.ms?eur(p.inc):'—'}</td><td>${p.ms?eur(p.invd):'—'}</td><td>${p.ms?eur(p.gasto):'—'}</td><td>${p.rev!=null?eur(p.rev):'—'}</td><td>${p.ms?sg(p.ahorro):'—'}</td><td>${p.ms?sg(p.rent):'—'}</td><td>${p.dnet!=null?sg(p.dnet):'—'}</td><td>${eur(p.net)}</td></tr>`).join('')}</table></div>
-  <p class="note">Gasto real = ingresos − invertido − variación de liquidez (− variación de «Me deben»). Solo es fiable si «Invertido» es lo que realmente moviste a inversiones ese mes. En los meses sin ingresos apuntados solo se muestra la variación de patrimonio.</p></div>`;
+  h+=`<div class="card"><h2>Resumen por periodo</h2><div class="scroll"><table><tr><th>Mes</th><th>Ingresos</th><th>Gasto real</th><th>Ahorro</th><th>A inversiones</th><th>Rentab. mercado</th><th>Var. patrimonio</th><th>Patrimonio</th></tr>
+  ${P.slice().reverse().map(p=>`<tr><td>${p.n>1?mName(addM(p.m,1-p.n)).slice(0,3)+'–'+mName(p.m)+` <span class="mute">(${p.n} meses, sin saldos intermedios)</span>`:mName(p.m)}</td><td>${p.ms?eur(p.inc):'—'}</td><td>${p.ms?eur(p.gasto)+(p.src?'':' <span class="mute" title="Calculado por diferencia de saldos">*</span>'):'—'}</td><td>${p.ms?sg(p.ahorro):'—'}</td><td>${p.ms?eur(p.toInv):'—'}</td><td>${p.ms?sg(p.rent):'—'}</td><td>${p.dnet!=null?sg(p.dnet):'—'}</td><td>${eur(p.net)}</td></tr>`).join('')}</table></div>
+  <p class="note">Gasto real: el de tu extracto de Revolut (pestaña Gastos), sin traspasos y con los Bizum descontados. «A inversiones» es lo que te sobró menos lo que creció tu liquidez, y la rentabilidad es la variación de patrimonio que no viene de tu ahorro. * = mes sin extracto: el gasto se calcula por diferencia de saldos con lo que apuntaste como invertido. En los meses sin ingresos apuntados solo se muestra la variación de patrimonio.</p></div>`;
   const sm=snaps().reverse();
   h+=`<div class="card"><h2>Saldos por cuenta</h2><div class="scroll"><table><tr><th>Cuenta</th>${sm.map(m=>`<th>${mName(m)}</th>`).join('')}</tr>`;
   for(const t in TYPES){const as=S.accounts.filter(a=>a.type===t);if(!as.length)continue;
