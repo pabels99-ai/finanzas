@@ -145,12 +145,12 @@ function periods(){
     const r={m,net:tot(m,()=>1),liq:tot(m,a=>a.type==='liquidez'),inv:tot(m,a=>INV.includes(a.type)),deb:tot(m,a=>a.type==='medeben')};
     if(prev){
       const ms=Object.keys(S.months).filter(k=>k>prev.m&&k<=m);
-      r.ms=ms;r.n=mIdx(m)-mIdx(prev.m);
+      r.n=mIdx(m)-mIdx(prev.m);r.dnet=r.net-prev.net;if(!ms.some(k=>S.months[k].income!=null)){prev=r;return r}r.ms=ms;
       r.inc=ms.reduce((s,k)=>s+(S.months[k].income||0),0);
       r.invd=ms.reduce((s,k)=>s+(S.months[k].invested||0),0);
       r.gasto=r.inc-r.invd-(r.liq-prev.liq)-(r.deb-prev.deb);
       r.rent=(r.inv-prev.inv)-r.invd;
-      r.ahorro=r.inc-r.gasto;r.dnet=r.net-prev.net;
+      r.ahorro=r.inc-r.gasto;
       const allMs=[];for(let i=mIdx(prev.m)+1;i<=mIdx(m);i++)allMs.push(Math.floor((i-1)/12)+'-'+String((i-1)%12+1).padStart(2,'0'));
       r.rev=S.tx.length?txSpend(allMs):null;
     }
@@ -164,7 +164,7 @@ function lineChart(P){
   const X=m=>L+(mIdx(m)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
   let g='';for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v/100)/10}k</text>`}
   const pts=P.map(p=>`${X(p.m)},${Y(p.net)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}<polygon points="${L},${H-B} ${pts} ${W-R},${H-B}" fill="var(--acc)" opacity=".1"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>${P.map(p=>`<circle cx="${X(p.m)}" cy="${Y(p.net)}" r="4" fill="var(--acc)"><title>${mName(p.m)}: ${eur(p.net,2)}</title></circle><text x="${X(p.m)}" y="${H-8}" text-anchor="middle">${mName(p.m)}</text>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}<polygon points="${L},${H-B} ${pts} ${W-R},${H-B}" fill="var(--acc)" opacity=".1"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>${P.map(p=>`<circle cx="${X(p.m)}" cy="${Y(p.net)}" r="4" fill="var(--acc)"><title>${mName(p.m)}: ${eur(p.net,2)}</title></circle>${(()=>{const i=P.indexOf(p),k=Math.ceil(P.length/9);return i%k===0||i===P.length-1?`<text x="${X(p.m)}" y="${H-8}" text-anchor="middle">${mName(p.m)}</text>`:""})()}`).join('')}</svg>`;
 }
 function bars(items,total){return items.filter(i=>Math.abs(i.v)>0.005).sort((a,b)=>b.v-a.v).map(i=>`<div class="bar"><span>${esc(i.n)}</span><span class="t"><i style="width:${Math.max(0,i.v/total*100)}%;background:${i.c||'var(--acc)'}"></i></span><span>${eur(i.v)}</span><span class="mute">${pct(i.v/total)}</span></div>`).join('')}
 function vPanel(){
@@ -173,16 +173,16 @@ function vPanel(){
   const sumG=wp.reduce((s,p)=>s+p.gasto,0),sumN=wp.reduce((s,p)=>s+p.n,0),avgG=sumN?sumG/sumN:null;
   const sumRent=wp.reduce((s,p)=>s+p.rent,0);
   let h=`<div class="kpis">
-  <div class="kpi"><div class="l">Patrimonio · ${mName(last.m)}</div><div class="v">${eur(last.net)}</div><div class="s">${last.ms?sg(last.dnet)+' desde '+mName(P[P.length-2].m):''}</div></div>
+  <div class="kpi"><div class="l">Patrimonio · ${mName(last.m)}</div><div class="v">${eur(last.net)}</div><div class="s">${P.length>1?sg(last.dnet)+' desde '+mName(P[P.length-2].m):''}</div></div>
   <div class="kpi"><div class="l">Tasa de ahorro (último periodo)</div><div class="v">${last.ms&&last.inc?pct(last.ahorro/last.inc):'—'}</div><div class="s">${last.ms?'Gasto '+eur(last.gasto)+' de '+eur(last.inc)+' ingresados':''}</div></div>
   <div class="kpi"><div class="l">Colchón de liquidez</div><div class="v">${avgG>0?(last.liq/avgG).toLocaleString('es-ES',{maximumFractionDigits:1})+' meses':'—'}</div><div class="s">${eur(last.liq)} líquidos · gasto medio ${eur(avgG)}/mes</div></div>
   <div class="kpi"><div class="l">Rentabilidad de mercado acumulada</div><div class="v">${sg(sumRent)}</div><div class="s">Subida de inversiones menos lo aportado</div></div></div>`;
   h+=`<div class="two"><div class="card"><h2>Evolución del patrimonio</h2>${lineChart(P)}</div>
   <div class="card"><h2>Reparto · ${mName(last.m)}</h2>${bars(Object.keys(TYPES).map(t=>({n:TYPES[t].n,c:TYPES[t].c,v:tot(last.m,a=>a.type===t)})),last.net)}</div></div>`;
-  h+=`<div class="card"><h2>Resumen por periodo</h2><div class="scroll"><table><tr><th>Mes</th><th>Ingresos</th><th>Invertido</th><th>Gasto real (calculado)</th><th>Gasto Revolut</th><th>Ahorro</th><th>Rentab. mercado</th><th>Patrimonio</th></tr>
-  ${P.map(p=>`<tr><td>${mName(p.m)}${p.n>1?` <span class="mute">(${p.n} meses)</span>`:''}</td><td>${p.ms?eur(p.inc):'—'}</td><td>${p.ms?eur(p.invd):'—'}</td><td>${p.ms?eur(p.gasto):'—'}</td><td>${p.rev!=null?eur(p.rev):'—'}</td><td>${p.ms?sg(p.ahorro):'—'}</td><td>${p.ms?sg(p.rent):'—'}</td><td>${eur(p.net)}</td></tr>`).join('')}</table></div>
-  <p class="note">Gasto real = ingresos − invertido − variación de liquidez (− variación de «Me deben»). Solo es fiable si «Invertido» es lo que realmente moviste a inversiones ese mes. El primer mes no tiene mes anterior con el que comparar.</p></div>`;
-  const sm=snaps();
+  h+=`<div class="card"><h2>Resumen por periodo</h2><div class="scroll"><table><tr><th>Mes</th><th>Ingresos</th><th>Invertido</th><th>Gasto real (calculado)</th><th>Gasto Revolut</th><th>Ahorro</th><th>Rentab. mercado</th><th>Var. patrimonio</th><th>Patrimonio</th></tr>
+  ${P.slice().reverse().map(p=>`<tr><td>${mName(p.m)}${p.n>1?` <span class="mute">(${p.n} meses)</span>`:''}</td><td>${p.ms?eur(p.inc):'—'}</td><td>${p.ms?eur(p.invd):'—'}</td><td>${p.ms?eur(p.gasto):'—'}</td><td>${p.rev!=null?eur(p.rev):'—'}</td><td>${p.ms?sg(p.ahorro):'—'}</td><td>${p.ms?sg(p.rent):'—'}</td><td>${p.dnet!=null?sg(p.dnet):'—'}</td><td>${eur(p.net)}</td></tr>`).join('')}</table></div>
+  <p class="note">Gasto real = ingresos − invertido − variación de liquidez (− variación de «Me deben»). Solo es fiable si «Invertido» es lo que realmente moviste a inversiones ese mes. En los meses sin ingresos apuntados solo se muestra la variación de patrimonio.</p></div>`;
+  const sm=snaps().reverse();
   h+=`<div class="card"><h2>Saldos por cuenta</h2><div class="scroll"><table><tr><th>Cuenta</th>${sm.map(m=>`<th>${mName(m)}</th>`).join('')}</tr>`;
   for(const t in TYPES){const as=S.accounts.filter(a=>a.type===t);if(!as.length)continue;
     h+=`<tr class="grp"><td>${TYPES[t].n}</td>${sm.map(m=>`<td>${eur(tot(m,a=>a.type===t),2)}</td>`).join('')}</tr>`;
