@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis finanzas</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1a1d23;--mute:#667085;--line:#e4e7ec;--acc:#2563eb;--pos:#0f8a4f;--neg:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#eceef2;--mute:#98a2b3;--line:#2e333c;--acc:#6ea0ff;--pos:#4cc38a;--neg:#ff7b72}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+header h1{font-size:17px;margin:0 12px 0 0}
+nav{display:flex;gap:4px;flex:1}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:7px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--acc)}
+nav button{border-color:transparent}
+nav button.on{background:var(--acc);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:22px 24px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--mute);font-size:12px}
+.kpi .v{font-size:23px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--mute)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mute{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;font-size:12px}
+tr.grp td{font-weight:650;background:color-mix(in srgb,var(--line) 35%,transparent)}
+.scroll{overflow-x:auto}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input.num{width:120px;text-align:right}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px}
+.row label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.bar{display:grid;grid-template-columns:150px 1fr 100px 52px;gap:10px;align-items:center;padding:4px 0}
+.bar .t{height:14px;border-radius:4px;background:color-mix(in srgb,var(--line) 50%,transparent);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:4px}
+.bar span:nth-child(3),.bar span:nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+svg text{fill:var(--mute);font-size:11px}
+.acc{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;padding:3px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.two{grid-template-columns:1fr}.bar{grid-template-columns:110px 1fr 90px 46px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mis finanzas</h1>
+  <nav id="nav"></nav>
+  <span id="st" class="mute" style="font-size:12px"></span>
+  <button id="exp">Exportar copia</button>
+  <label class="btn">Importar copia<input type="file" id="imp" accept=".json" hidden></label>
+</header>
+<main id="app"></main>
+<script>
+const KEY='finanzas_v1';
+const TYPES={liquidez:{n:'Liquidez',c:'#3b82f6'},fondos:{n:'Fondos',c:'#10b981'},acciones:{n:'Acciones',c:'#8b5cf6'},cripto:{n:'Cripto',c:'#f59e0b'},metales:{n:'Metales',c:'#a8a29e'},crowd:{n:'Crowdlending',c:'#ec4899'},pension:{n:'Pensiones',c:'#14b8a6'},medeben:{n:'Me deben',c:'#64748b'}};
+const INV=['fondos','acciones','cripto','metales','crowd','pension'];
+const CATS=['Supermercado','Restaurantes','Ocio','Viajes','Transporte','Compras','Suscripciones','Salud','Hogar','Efectivo','Transferencias','Otros','No contar'];
+const KW=[
+[/mercadona|carrefour|lidl|aldi|eroski|consum|alcampo|supermerc|ahorramas|hipercor/i,'Supermercado'],
+[/glovo|just ?eat|uber ?eats|mcdonald|burger|restaur|pizz|sushi|cafe|café|bar |taberna|cerveceria|starbucks|kebab/i,'Restaurantes'],
+[/ryanair|vueling|iberia|easyjet|booking|airbnb|hotel|hostel|air europa|wizz|trainline/i,'Viajes'],
+[/uber|cabify|bolt|renfe|metro|emt|repsol|cepsa|bp |shell|gasolin|parking|blablacar|freenow|lime|taxi/i,'Transporte'],
+[/netflix|spotify|hbo|disney|prime video|youtube|apple\.com|google|openai|claude|anthropic|icloud|dazn/i,'Suscripciones'],
+[/amazon|zara|h&m|decathlon|ikea|aliexpress|corte ingles|mediamarkt|pull|bershka|shein|fnac/i,'Compras'],
+[/farmacia|clinic|dentist|médic|medic|optica|gym|gimnasio/i,'Salud'],
+[/cine|ticketmaster|entradas|concert|steam|playstation|fever|dice/i,'Ocio'],
+[/alquiler|iberdrola|endesa|naturgy|movistar|vodafone|orange|digi|agua|luz/i,'Hogar']];
+function seed(){return {accounts:[],months:{},tx:[],rules:{}}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.accounts)S=seed();
+let tab='panel',selM=null,txM=null;
+const CFG='finanzas_github';
+let G=null;try{G=JSON.parse(localStorage.getItem(CFG))}catch(e){}
+let sha=null,timer=null,busy=false,dirty=false,pending=false;
+const setSt=(t,c)=>{const e=document.getElementById('st');if(e){e.textContent=t;e.className=c||'mute'}};
+const api=(method,body)=>fetch(`https://api.github.com/repos/${G.owner}/${G.repo}/contents/${G.path}`,{method,cache:'no-store',headers:{Authorization:'Bearer '+G.token,Accept:'application/vnd.github+json'},body:body?JSON.stringify(body):undefined});
+const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(r)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+async function pull(){
+  const r=await api('GET');
+  if(r.status===404){sha=null;return 'empty'}
+  if(!r.ok)throw new Error(r.status===401?'el token no es válido o ha caducado':'GitHub respondió '+r.status);
+  const j=await r.json();const d=JSON.parse(b64d(j.content));
+  if(!d.accounts||!d.months)throw new Error('datos.json no tiene el formato esperado');
+  sha=j.sha;S=d;S.tx=S.tx||[];S.rules=S.rules||{};local();return 'ok';
+}
+async function push(){
+  if(busy){dirty=true;return false}
+  busy=true;dirty=false;setSt('Guardando…');let ok=false;
+  try{
+    const r=await api('PUT',{message:'Actualizar datos',content:b64e(JSON.stringify(S,null,1)),...(sha?{sha}:{})});
+    if(r.status===409||r.status===422)throw new Error('los datos se cambiaron desde otro dispositivo; recarga la página');
+    if(r.status===404||r.status===403)throw new Error('no encuentro el repositorio o el token no puede escribir en él');
+    if(r.status===401)throw new Error('el token no es válido o ha caducado');
+    if(!r.ok)throw new Error('GitHub respondió '+r.status);
+    sha=(await r.json()).content.sha;pending=false;ok=true;setSt('Guardado en GitHub ✓','pos');
+  }catch(e){setSt('Sin guardar: '+e.message,'neg')}
+  busy=false;if(dirty)return push();return ok;
+}
+const save=()=>{local();if(G){pending=true;setSt('Cambios pendientes…');clearTimeout(timer);timer=setTimeout(push,1200)}};
+window.addEventListener('beforeunload',e=>{if(G&&pending){e.preventDefault();e.returnValue=''}});
+function vSync(){const g=G||{};return `<div class="card"><h2>Guardar en GitHub</h2>
+  <p class="note" style="margin:0 0 12px">Tus datos se guardan en el archivo datos.json de un repositorio privado tuyo y se cargan al abrir la app en cualquier dispositivo. El token se queda solo en este navegador.</p>
+  <div class="row"><label>Usuario de GitHub<input id="gO" value="${esc(g.owner||'')}"></label><label>Repositorio privado<input id="gR" value="${esc(g.repo||'finanzas-datos')}"></label><label>Token<input id="gT" type="password" value="${esc(g.token||'')}" style="width:280px" autocomplete="off"></label></div>
+  <div class="row"><button id="gC">${G?'Volver a conectar':'Conectar'}</button>${G?'<button id="gD">Desconectar este navegador</button>':''}</div>
+  <p class="note">El token se crea en GitHub → Settings → Developer settings → Fine-grained tokens, con acceso solo a ese repositorio y permiso «Contents: Read and write».</p></div>`}
+function bindSync(){
+  document.getElementById('gC').onclick=async()=>{
+    const v=id=>document.getElementById(id).value.trim();
+    if(!v('gO')||!v('gR')||!v('gT'))return alert('Rellena los tres campos.');
+    const old=G,had=S.accounts.length>0,keep=JSON.stringify(S);
+    G={owner:v('gO'),repo:v('gR'),path:'datos.json',token:v('gT')};
+    try{
+      const r=await pull();let ok=true;
+      if(r==='ok'&&had&&!confirm('Ya hay datos guardados en GitHub.\n\nAceptar: usar los de GitHub.\nCancelar: sustituirlos por los de este navegador.')){S=JSON.parse(keep);local();ok=await push()}
+      else if(r==='empty')ok=await push();
+      if(!ok)throw new Error('no encuentro el repositorio o el token no puede escribir en él');
+      localStorage.setItem(CFG,JSON.stringify(G));render();setSt('Sincronizado con GitHub ✓','pos');
+    }catch(e){G=old;S=JSON.parse(keep);local();alert('No se pudo conectar: '+e.message);render()}
+  };
+  const d=document.getElementById('gD');
+  if(d)d.onclick=()=>{if(confirm('Se olvidará el token en este navegador. Los datos de GitHub no se borran.')){G=null;sha=null;localStorage.removeItem(CFG);setSt('Solo en este navegador');render()}};
+}
+const eur=(n,d=0)=>n==null||isNaN(n)?'—':n.toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(n,d=0)=>n==null||isNaN(n)?'—':`<span class="${n>=0?'pos':'neg'}">${n>=0?'+':''}${eur(n,d)}</span>`;
+const pct=n=>n==null||!isFinite(n)?'—':(n*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mName=m=>{const [y,mo]=m.split('-');return ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][mo-1]+' '+y.slice(2)};
+const mIdx=m=>{const [y,mo]=m.split('-').map(Number);return y*12+mo};
+function parseNum(s){s=String(s).trim().replace(/[€\s]/g,'');if(!s)return null;if(/,\d{1,2}$/.test(s)||(s.includes(',')&&!s.includes('.')))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return isNaN(n)?null:n}
+const fmtIn=n=>n==null?'':n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
+const hasBal=m=>S.months[m]&&Object.keys(S.months[m].bal||{}).length>0;
+const snaps=()=>Object.keys(S.months).filter(hasBal).sort();
+const tot=(m,f)=>S.accounts.reduce((s,a)=>f(a)?s+(S.months[m].bal[a.id]||0):s,0);
+const txSpend=(months,cat)=>-S.tx.reduce((s,t)=>months.includes(t.date.slice(0,7))&&t.cat!=='No contar'&&(!cat||t.cat===cat)?s+t.amount:s,0);
+function periods(){
+  const sm=snaps();let prev=null;
+  return sm.map(m=>{
+    const r={m,net:tot(m,()=>1),liq:tot(m,a=>a.type==='liquidez'),inv:tot(m,a=>INV.includes(a.type)),deb:tot(m,a=>a.type==='medeben')};
+    if(prev){
+      const ms=Object.keys(S.months).filter(k=>k>prev.m&&k<=m);
+      r.ms=ms;r.n=mIdx(m)-mIdx(prev.m);
+      r.inc=ms.reduce((s,k)=>s+(S.months[k].income||0),0);
+      r.invd=ms.reduce((s,k)=>s+(S.months[k].invested||0),0);
+      r.gasto=r.inc-r.invd-(r.liq-prev.liq)-(r.deb-prev.deb);
+      r.rent=(r.inv-prev.inv)-r.invd;
+      r.ahorro=r.inc-r.gasto;r.dnet=r.net-prev.net;
+      const allMs=[];for(let i=mIdx(prev.m)+1;i<=mIdx(m);i++)allMs.push(Math.floor((i-1)/12)+'-'+String((i-1)%12+1).padStart(2,'0'));
+      r.rev=S.tx.length?txSpend(allMs):null;
+    }
+    prev=r;return r;
+  });
+}
+function lineChart(P){
+  if(P.length<2)return '<p class="note">Hacen falta al menos dos meses con saldos.</p>';
+  const W=720,H=230,L=58,R=18,T=16,B=28,x0=mIdx(P[0].m),x1=mIdx(P[P.length-1].m);
+  const vs=P.map(p=>p.net),lo=Math.min(...vs)*0.97,hi=Math.max(...vs)*1.02;
+  const X=m=>L+(mIdx(m)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v/100)/10}k</text>`}
+  const pts=P.map(p=>`${X(p.m)},${Y(p.net)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}<polygon points="${L},${H-B} ${pts} ${W-R},${H-B}" fill="var(--acc)" opacity=".1"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>${P.map(p=>`<circle cx="${X(p.m)}" cy="${Y(p.net)}" r="4" fill="var(--acc)"><title>${mName(p.m)}: ${eur(p.net,2)}</title></circle><text x="${X(p.m)}" y="${H-8}" text-anchor="middle">${mName(p.m)}</text>`).join('')}</svg>`;
+}
+function bars(items,total){return items.filter(i=>Math.abs(i.v)>0.005).sort((a,b)=>b.v-a.v).map(i=>`<div class="bar"><span>${esc(i.n)}</span><span class="t"><i style="width:${Math.max(0,i.v/total*100)}%;background:${i.c||'var(--acc)'}"></i></span><span>${eur(i.v)}</span><span class="mute">${pct(i.v/total)}</span></div>`).join('')}
+function vPanel(){
+  const P=periods();if(!P.length)return '<div class="card">Aún no hay datos. Conecta tu repositorio en «GitHub», usa «Importar copia» o crea tus cuentas en «Cuentas».</div>';
+  const last=P[P.length-1],wp=P.filter(p=>p.ms);
+  const sumG=wp.reduce((s,p)=>s+p.gasto,0),sumN=wp.reduce((s,p)=>s+p.n,0),avgG=sumN?sumG/sumN:null;
+  const sumRent=wp.reduce((s,p)=>s+p.rent,0);
+  let h=`<div class="kpis">
+  <div class="kpi"><div class="l">Patrimonio · ${mName(last.m)}</div><div class="v">${eur(last.net)}</div><div class="s">${last.ms?sg(last.dnet)+' desde '+mName(P[P.length-2].m):''}</div></div>
+  <div class="kpi"><div class="l">Tasa de ahorro (último periodo)</div><div class="v">${last.ms&&last.inc?pct(last.ahorro/last.inc):'—'}</div><div class="s">${last.ms?'Gasto '+eur(last.gasto)+' de '+eur(last.inc)+' ingresados':''}</div></div>
+  <div class="kpi"><div class="l">Colchón de liquidez</div><div class="v">${avgG>0?(last.liq/avgG).toLocaleString('es-ES',{maximumFractionDigits:1})+' meses':'—'}</div><div class="s">${eur(last.liq)} líquidos · gasto medio ${eur(avgG)}/mes</div></div>
+  <div class="kpi"><div class="l">Rentabilidad de mercado acumulada</div><div class="v">${sg(sumRent)}</div><div class="s">Subida de inversiones menos lo aportado</div></div></div>`;
+  h+=`<div class="two"><div class="card"><h2>Evolución del patrimonio</h2>${lineChart(P)}</div>
+  <div class="card"><h2>Reparto · ${mName(last.m)}</h2>${bars(Object.keys(TYPES).map(t=>({n:TYPES[t].n,c:TYPES[t].c,v:tot(last.m,a=>a.type===t)})),last.net)}</div></div>`;
+  h+=`<div class="card"><h2>Resumen por periodo</h2><div class="scroll"><table><tr><th>Mes</th><th>Ingresos</th><th>Invertido</th><th>Gasto real (calculado)</th><th>Gasto Revolut</th><th>Ahorro</th><th>Rentab. mercado</th><th>Patrimonio</th></tr>
+  ${P.map(p=>`<tr><td>${mName(p.m)}${p.n>1?` <span class="mute">(${p.n} meses)</span>`:''}</td><td>${p.ms?eur(p.inc):'—'}</td><td>${p.ms?eur(p.invd):'—'}</td><td>${p.ms?eur(p.gasto):'—'}</td><td>${p.rev!=null?eur(p.rev):'—'}</td><td>${p.ms?sg(p.ahorro):'—'}</td><td>${p.ms?sg(p.rent):'—'}</td><td>${eur(p.net)}</td></tr>`).join('')}</table></div>
+  <p class="note">Gasto real = ingresos − invertido − variación de liquidez (− variación de «Me deben»). Solo es fiable si «Invertido» es lo que realmente moviste a inversiones ese mes. El primer mes no tiene mes anterior con el que comparar.</p></div>`;
+  const sm=snaps();
+  h+=`<div class="card"><h2>Saldos por cuenta</h2><div class="scroll"><table><tr><th>Cuenta</th>${sm.map(m=>`<th>${mName(m)}</th>`).join('')}</tr>`;
+  for(const t in TYPES){const as=S.accounts.filter(a=>a.type===t);if(!as.length)continue;
+    h+=`<tr class="grp"><td>${TYPES[t].n}</td>${sm.map(m=>`<td>${eur(tot(m,a=>a.type===t),2)}</td>`).join('')}</tr>`;
+    h+=as.map(a=>`<tr><td>${esc(a.name)}</td>${sm.map(m=>`<td>${eur(S.months[m].bal[a.id]||0,2)}</td>`).join('')}</tr>`).join('')}
+  h+=`<tr class="grp"><td>Total</td>${sm.map(m=>`<td>${eur(tot(m,()=>1),2)}</td>`).join('')}</tr></table></div></div>`;
+  return h;
+}
+function vSaldos(){
+  const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  if(!selM)selM=cur;
+  const M=S.months[selM]||{income:null,invested:null,bal:{}};
+  let h=`<div class="card"><h2>Saldos del mes</h2><div class="row">
+  <label>Mes<input type="month" id="selM" value="${selM}"></label>
+  <label>Ingresos del mes<input class="num" data-f="income" value="${fmtIn(M.income)}"></label>
+  <label>Movido a inversiones<input class="num" data-f="invested" value="${fmtIn(M.invested)}"></label>
+  <button id="copy">Copiar saldos del mes anterior</button>
+  <strong id="mtot" style="margin-left:auto"></strong></div>
+  <p class="note">Apunta el saldo de cada cuenta a fin de mes. «Movido a inversiones» es el dinero nuevo que metiste en fondos, cripto, etc. (no la revalorización). Se guarda solo.</p></div><div class="two">`;
+  const cols=[['liquidez','medeben','cripto','metales'],['fondos','acciones','pension','crowd']];
+  for(const col of cols){h+='<div>';for(const t of col){const as=S.accounts.filter(a=>a.type===t);if(!as.length)continue;
+    h+=`<div class="card"><h2>${TYPES[t].n}</h2>${as.map(a=>`<div class="acc"><span>${esc(a.name)}</span><input class="num" data-a="${a.id}" value="${fmtIn(M.bal[a.id])}" placeholder="0,00"></div>`).join('')}</div>`}h+='</div>'}
+  return h+'</div>';
+}
+function bindSaldos(){
+  const M=()=>S.months[selM]||(S.months[selM]={income:null,invested:null,bal:{}});
+  const upd=()=>{document.getElementById('mtot').textContent=hasBal(selM)?'Total: '+eur(tot(selM,()=>1),2):''};upd();
+  document.getElementById('selM').onchange=e=>{if(e.target.value){selM=e.target.value;render()}};
+  document.querySelectorAll('input.num').forEach(i=>i.onchange=()=>{const v=parseNum(i.value);
+    if(i.dataset.f)M()[i.dataset.f]=v;else if(v==null)delete M().bal[i.dataset.a];else M().bal[i.dataset.a]=v;
+    i.value=fmtIn(v);save();upd()});
+  document.getElementById('copy').onclick=()=>{const p=snaps().filter(m=>m<selM).pop();if(!p)return alert('No hay un mes anterior con saldos.');
+    if(hasBal(selM)&&!confirm('Este mes ya tiene saldos. ¿Sobrescribirlos con los de '+mName(p)+'?'))return;
+    M().bal={...S.months[p].bal};save();render()};
+}
+function parseCSV(t){t=t.replace(/^﻿/,'');const f=t.split('\n')[0],d=f.split(';').length>f.split(',').length?';':',';const rows=[];let r=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}return rows.filter(r=>r.length>1)}
+function autoCat(t){const k=t.desc.toLowerCase();if(S.rules[k])return S.rules[k];
+  if(/exchange|topup|top-up|cambio|recarga/i.test(t.type)||/saving|ahorro|dep[oó]s|invest/i.test(t.product||''))return 'No contar';
+  if(t.amount>0&&!/refund|reembolso|devoluci/i.test(t.type))return 'No contar';
+  for(const [re,c] of KW)if(re.test(t.desc))return c;
+  if(/atm|cajero/i.test(t.type))return 'Efectivo';
+  if(/transfer/i.test(t.type))return 'Transferencias';
+  return 'Otros'}
+function importRevolut(text){
+  const rows=parseCSV(text);if(!rows.length)return alert('El archivo está vacío.');
+  const H=rows[0].map(h=>h.trim().toLowerCase()),col=(...n)=>H.findIndex(h=>n.some(x=>h.startsWith(x)));
+  const c={type:col('type','tipo'),prod:col('product','producto'),d1:col('completed','fecha de final'),d0:col('started','fecha de inicio'),desc:col('description','descrip'),amt:col('amount','importe'),fee:col('fee','comisi'),st:col('state','estado'),bal:col('balance','saldo')};
+  const dc=c.d0>=0?c.d0:c.d1;
+  if(c.amt<0||dc<0||c.desc<0)return alert('No reconozco el formato. Tiene que ser el extracto CSV de Revolut (columnas Type, Started Date, Description, Amount…).');
+  const seen=new Set(S.tx.map(t=>t.id));let add=0,dup=0;
+  for(const r of rows.slice(1)){
+    if(c.st>=0&&r[c.st]&&!/complet/i.test(r[c.st]))continue;
+    let d=(r[dc]||'').trim();const m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+    d=m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:d.slice(0,10);
+    if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;
+    const amount=(parseNum(r[c.amt])||0)-(c.fee>=0?Math.abs(parseNum(r[c.fee])||0):0);if(!amount)continue;
+    const t={date:d,desc:(r[c.desc]||'').trim(),amount,type:c.type>=0?r[c.type]:'',product:c.prod>=0?r[c.prod]:''};
+    t.id=[r[dc],t.desc,amount,c.bal>=0?r[c.bal]:''].join('|');
+    if(seen.has(t.id)){dup++;continue}seen.add(t.id);t.cat=autoCat(t);S.tx.push(t);add++}
+  save();txM=null;render();alert(`${add} movimientos importados`+(dup?`, ${dup} ya estaban y se han omitido.`:'.'));
+}
+function vGastos(){
+  let h=`<div class="card"><h2>Extracto de Revolut</h2><div class="row"><label class="btn" style="flex-direction:row;color:var(--ink);font-size:14px">Importar CSV de Revolut<input type="file" id="csv" accept=".csv" hidden></label>
+  <span class="mute">${S.tx.length} movimientos guardados. Puedes importar extractos que se solapen: los repetidos se omiten.</span></div>
+  <p class="note">En Revolut: cuenta → Extracto → Excel/CSV. El archivo se lee aquí, en tu ordenador; no se envía a ningún sitio.</p></div>`;
+  if(!S.tx.length)return h;
+  const ms=[...new Set(S.tx.map(t=>t.date.slice(0,7)))].sort();if(!txM||!ms.includes(txM))txM=ms[ms.length-1];
+  const total=txSpend([txM]);
+  h+=`<div class="card"><h2>Gasto por categoría</h2><div class="row"><label>Mes<select id="txM">${ms.map(m=>`<option value="${m}"${m===txM?' selected':''}>${mName(m)}</option>`).join('')}</select></label><strong style="margin-left:auto">Total: ${eur(total,2)}</strong></div>
+  ${bars(CATS.filter(c=>c!=='No contar').map(c=>({n:c,v:txSpend([txM],c)})),total||1)}</div>`;
+  if(ms.length>1)h+=`<div class="card"><h2>Categorías por mes</h2><div class="scroll"><table><tr><th>Categoría</th>${ms.map(m=>`<th>${mName(m)}</th>`).join('')}</tr>
+  ${CATS.filter(c=>c!=='No contar'&&ms.some(m=>Math.abs(txSpend([m],c))>0.005)).map(c=>`<tr><td>${c}</td>${ms.map(m=>`<td>${eur(txSpend([m],c))}</td>`).join('')}</tr>`).join('')}
+  <tr class="grp"><td>Total</td>${ms.map(m=>`<td>${eur(txSpend([m]))}</td>`).join('')}</tr></table></div></div>`;
+  const list=S.tx.map((t,i)=>[t,i]).filter(([t])=>t.date.startsWith(txM)).sort((a,b)=>b[0].date.localeCompare(a[0].date));
+  h+=`<div class="card"><h2>Movimientos · ${mName(txM)}</h2><div class="scroll"><table><tr><th>Fecha</th><th style="text-align:left">Descripción</th><th>Importe</th><th>Categoría</th></tr>
+  ${list.map(([t,i])=>`<tr${t.cat==='No contar'?' class="mute"':''}><td>${t.date.slice(8)}/${t.date.slice(5,7)}</td><td style="text-align:left;white-space:normal">${esc(t.desc)}</td><td>${eur(t.amount,2)}</td><td><select data-i="${i}">${CATS.map(c=>`<option${c===t.cat?' selected':''}>${c}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
+  <p class="note">Al cambiar una categoría se aplica a todos los movimientos con la misma descripción, también en futuros extractos. «No contar» es para traspasos entre tus cuentas, cambios de divisa o recargas.</p></div>`;
+  return h;
+}
+function bindGastos(){
+  document.getElementById('csv').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(importRevolut)};
+  const s=document.getElementById('txM');if(s)s.onchange=()=>{txM=s.value;render()};
+  document.querySelectorAll('select[data-i]').forEach(el=>el.onchange=()=>{const t=S.tx[el.dataset.i];S.rules[t.desc.toLowerCase()]=el.value;
+    S.tx.forEach(x=>{if(x.desc.toLowerCase()===t.desc.toLowerCase())x.cat=el.value});save();render()});
+}
+function vCuentas(){
+  return `<div class="card"><h2>Cuentas</h2><table><tr><th>Nombre</th><th>Tipo</th><th></th></tr>
+  ${S.accounts.map((a,i)=>`<tr><td><input data-n="${i}" value="${esc(a.name)}" style="width:100%;min-width:240px"></td><td><select data-t="${i}">${Object.keys(TYPES).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${TYPES[t].n}</option>`).join('')}</select></td><td><button data-d="${i}">Quitar</button></td></tr>`).join('')}</table>
+  <div class="row" style="margin-top:14px"><button id="addA">Añadir cuenta</button></div>
+  <p class="note">«Liquidez» es dinero disponible (cuentas, efectivo); se usa para calcular el gasto real y el colchón. Quitar una cuenta la saca de todos los meses.</p></div>`;
+}
+function bindCuentas(){
+  document.querySelectorAll('[data-n]').forEach(e=>e.onchange=()=>{S.accounts[e.dataset.n].name=e.value.trim()||'Sin nombre';save()});
+  document.querySelectorAll('[data-t]').forEach(e=>e.onchange=()=>{S.accounts[e.dataset.t].type=e.value;save()});
+  document.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{const a=S.accounts[e.dataset.d];if(confirm('¿Quitar «'+a.name+'» y sus saldos de todos los meses?')){S.accounts.splice(e.dataset.d,1);for(const m in S.months)delete S.months[m].bal[a.id];save();render()}});
+  document.getElementById('addA').onclick=()=>{S.accounts.push({id:'a'+Date.now(),name:'Nueva cuenta',type:'liquidez'});save();render()};
+}
+const TABS={panel:['Panel',vPanel],saldos:['Saldos del mes',vSaldos,bindSaldos],gastos:['Gastos',vGastos,bindGastos],cuentas:['Cuentas',vCuentas,bindCuentas],sync:['GitHub',vSync,bindSync]};
+function render(){
+  document.getElementById('nav').innerHTML=Object.keys(TABS).map(k=>`<button data-k="${k}" class="${k===tab?'on':''}">${TABS[k][0]}</button>`).join('');
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;render()});
+  document.getElementById('app').innerHTML=TABS[tab][1]();if(TABS[tab][2])TABS[tab][2]();
+}
+document.getElementById('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='finanzas-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.accounts||!d.months)throw 0;if(confirm('Esto sustituye todos los datos actuales por los de la copia. ¿Continuar?')){S=d;S.tx=S.tx||[];S.rules=S.rules||{};save();render()}}catch(x){alert('Ese archivo no es una copia válida.')}})};
+render();
+if(G){setSt('Cargando de GitHub…');pull().then(r=>{setSt(r==='ok'?'Sincronizado con GitHub ✓':'Conectado, sin datos aún','pos');render()}).catch(e=>setSt('No se pudo cargar: '+e.message,'neg'))}
+else setSt('Solo en este navegador');
+</script>
+</body>
+</html>
