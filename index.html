@@ -59,17 +59,60 @@ svg text{fill:var(--mute);font-size:11px}
 const KEY='finanzas_v1';
 const TYPES={liquidez:{n:'Liquidez',c:'#3b82f6'},fondos:{n:'Fondos',c:'#10b981'},acciones:{n:'Acciones',c:'#8b5cf6'},cripto:{n:'Cripto',c:'#f59e0b'},metales:{n:'Metales',c:'#a8a29e'},crowd:{n:'Crowdlending',c:'#ec4899'},pension:{n:'Pensiones',c:'#14b8a6'},medeben:{n:'Deudas',c:'#64748b'}};
 const INV=['fondos','acciones','cripto','metales','crowd','pension'];
-const CATS=['Supermercado','Restaurantes','Ocio','Viajes','Transporte','Compras','Suscripciones','Salud','Hogar','Efectivo','Transferencias','Otros','No contar'];
+const CATS=['Supermercado','Restaurantes','Ocio','Viajes','Transporte','Compras','Suscripciones','Salud','Hogar','Negocio','Efectivo','Bizum enviados','Cuenta conjunta','Transferencias','Impuestos','Otros','Reembolsos','Traspasos','Inversión','Ingresos','No contar'];
+const EXCL=new Set(['Traspasos','Inversión','Ingresos','No contar']);
+const CCOL={Supermercado:'#10b981',Restaurantes:'#f59e0b',Ocio:'#ec4899',Viajes:'#3b82f6',Transporte:'#6366f1',Compras:'#8b5cf6',Suscripciones:'#14b8a6',Salud:'#ef4444',Hogar:'#84cc16',Negocio:'#0ea5e9',Efectivo:'#a8a29e','Bizum enviados':'#f97316','Cuenta conjunta':'#d946ef',Transferencias:'#64748b',Impuestos:'#78716c',Otros:'#94a3b8',Reembolsos:'#22c55e'};
 const KW=[
-[/mercadona|carrefour|lidl|aldi|eroski|consum|alcampo|supermerc|ahorramas|hipercor/i,'Supermercado'],
-[/glovo|just ?eat|uber ?eats|mcdonald|burger|restaur|pizz|sushi|cafe|café|bar |taberna|cerveceria|starbucks|kebab/i,'Restaurantes'],
-[/ryanair|vueling|iberia|easyjet|booking|airbnb|hotel|hostel|air europa|wizz|trainline/i,'Viajes'],
-[/uber|cabify|bolt|renfe|metro|emt|repsol|cepsa|bp |shell|gasolin|parking|blablacar|freenow|lime|taxi/i,'Transporte'],
-[/netflix|spotify|hbo|disney|prime video|youtube|apple\.com|google|openai|claude|anthropic|icloud|dazn/i,'Suscripciones'],
-[/amazon|zara|h&m|decathlon|ikea|aliexpress|corte ingles|mediamarkt|pull|bershka|shein|fnac/i,'Compras'],
-[/farmacia|clinic|dentist|médic|medic|optica|gym|gimnasio/i,'Salud'],
-[/cine|ticketmaster|entradas|concert|steam|playstation|fever|dice/i,'Ocio'],
-[/alquiler|iberdrola|endesa|naturgy|movistar|vodafone|orange|digi|agua|luz/i,'Hogar']];
+[/mercadona|carrefour|lidl|aldi|eroski|consum|alcampo|supermerc|ahorramas|hipercor|supercor|\bdia\b|alimentaci|hiper |hiperasia|merca |carniceria|spar |alimerka|market c|bm super/i,'Supermercado'],
+[/glovo|just ?eat|uber ?eats|mcdonald|burger|restaur|pizz|sushi|caf[eé]|\bbar |tabern|cervecer|da vinci|italian|fior di latte|casa fer|casa berta|cocina|rincon|rincón|cupula|cúpula|kanbun|llerena|zielo|la frontera|bodega|asador|parrilla|marisquer|vinoteca|brasa|starbucks|kebab|vips|rodilla|viena capellanes|taco bell|five guys|montaditos|saladbar|easy lunch|kayser|burrito|meson|mesón|tasca|pasteler|cr[eê]pe|udon|ristorante|trattoria|chino|wok|tapas|kfc|telepizza|domino|foster|goiko|taqueria|arepera|mejillon|bbq|gourmet|club social|kubo|yamaoka|kyoto|shangri|indian|curry|fusion|tierra pozuelo|cocokou|napolis|neapolis|chens|la chula|truhan|pub /i,'Restaurantes'],
+[/booking|ryanair|vueling|iberia|easyjet|airbnb|hotel|hostel|air ?europa|wizz|kiwi\.com|gotogate|doyouspain|getyourguide|holafly|camping|rac |aurumcars|topcar|rent a car|melia|trenmas|pension|bungalow|edreams|expedia|skyscanner|rentalcars|sixt|europcar|hertz/i,'Viajes'],
+[/uber|cabify|bolt|renfe|metro de|consorcio regional|transportes|emt |repsol|cepsa|\bbp\b|shell|gasol|plenergy|petroprix|ballenoil|lukoil|e\.s\.|parking|blablacar|freenow|lime|taxi|cooltra|grab|gojek|alsa|peaje|autopista|itv|pneus|neum|área |area de servicio/i,'Transporte'],
+[/netflix|spotify|hbo|disney|prime video|youtube|apple|icloud|google one|openai|chatgpt|claude|anthropic|microsoft|dazn|movistar\+|patreon|notion|canva|adobe/i,'Suscripciones'],
+[/shopify|cjdropshipping|genei|google domains|paymonade|godaddy|namecheap|hostinger|facebk|meta ads/i,'Negocio'],
+[/amazon|zara|h&m|decathlon|ikea|aliexpress|corte ingl|mediamarkt|media markt|pull|bershka|shein|fnac|wallapop|cortefiel|nike|vans|adidas|pccomponentes|brico|leroy|temu|ebay|women.?s secret|lush|allike|ferreter|florister|tiendanimal|primark|mango|springfield|jack|uniqlo|game |game$|apple store/i,'Compras'],
+[/farmacia|fcia|clinic|dentist|m[eé]dic|optica|óptica|gym|gimnasio|peluquer|barber|h&f club|fisio|hospital|sanitas|adeslas|dkv/i,'Salud'],
+[/cine|teatro|ticket|entradas|concert|steam|playstation|xbox|valve|instant.?gaming|planetocio|portaljuegos|fever|dice|viña rock|sonorama|fourvenues|sala |discoteca|smartbox|candlelight|fest|loter|malababa|vip district|climbing|kayak|museo|bolera|karting|padel|pádel|escape|parque|zoo|groupon|aram[oó]n|forfait|ski|esqu/i,'Ocio'],
+[/alquiler|iberdrola|endesa|naturgy|vodafone|orange|digi|agua|luz|tintorer|mudanza/i,'Hogar']];
+function classify(t){
+  const d=t.desc||'',T=t.type||'';
+  if(/pocket|fondos monetarios|savings vault|vault topup|cuenta flexible|cuenta de inversi/i.test(d))return 'Traspasos';
+  if(nameRe(S.jointNames).test(d))return 'Cuenta conjunta';
+  if(/mintos|payward|kraken|bn payments|binance|urbanitae|myinvestor|my investor|conversi[oó]n a x[ab]/i.test(d)||/^cambio$/i.test(T))return 'Inversión';
+  if(/agencia tributaria|aeat|tributari|pago tributos|hacienda/i.test(d))return 'Impuestos';
+  if(/bizum payment to/i.test(d))return 'Bizum enviados';
+  if(isBizumIn(t))return 'Reembolsos';
+  if(nameRe(S.ownNames).test(d))return 'Traspasos';
+  if(/^recarga|apple pay|google pay/i.test(d)||/^una recarga/i.test(d))return 'Traspasos';
+  if(/recompensa|reward|inter[eé]s/i.test(T))return 'Ingresos';
+  if(/mangopay|paypal/i.test(d)&&t.amount>0)return 'Ingresos';
+  if(/temp_block/i.test(T))return 'No contar';
+  if(/cajero|atm/i.test(T))return 'Efectivo';
+  if(/comisi/i.test(T))return 'Otros';
+  if(/transfer/i.test(T))return t.amount>0?'Ingresos':'Transferencias';
+  if(/^pago de /i.test(d)&&t.amount>0)return 'Ingresos';
+  for(const [re,c] of KW)if(re.test(d))return c;
+  return 'Otros';
+}
+function nameRe(l){l=(l||[]).map(s=>s.trim()).filter(Boolean);return l.length?new RegExp(l.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"i"):/(?!)/}
+function isBizumIn(t){return /dinero añadido a través de bizum|bizum payment from|^return:|revert of: bizum/i.test(t.desc||'')}
+function catFor(t){if(t.kind==='bizum')return 'Reembolsos';const r=S.rules[(t.desc||'').toLowerCase()];return r||classify(t)}
+// Empareja cada Bizum recibido con el gasto que adelantaste (hasta 10 días antes, 1 después)
+function linkRefunds(){
+  const DAY=864e5,ts=t=>Date.parse(t.date+'T'+(t.time||'12:00')+':00');
+  const isExp=t=>t.amount<0&&t.kind!=='bizum'&&!EXCL.has(t.cat)&&!['Bizum enviados','Transferencias','Cuenta conjunta','Impuestos','Reembolsos'].includes(t.cat);
+  const exps=S.tx.filter(isExp).sort((a,b)=>ts(a)-ts(b)),rem=new Map();
+  S.tx.forEach(t=>{if(t.kind!=='bizum')delete t.got});
+  const byId=new Map(S.tx.map(t=>[t.id,t]));
+  S.tx.filter(t=>t.kind==='bizum').sort((a,b)=>ts(a)-ts(b)).forEach(b=>{
+    if(b.manual){delete b.link;return}
+    delete b.link;b.cat='Reembolsos';if(b.amount<=0)return;
+    let best=null,bd=Infinity;const tb=ts(b);
+    for(const e of exps){const dt=tb-ts(e);if(dt<-DAY)break;if(dt>10*DAY)continue;
+      const r=rem.has(e.id)?rem.get(e.id):-e.amount;if(r+0.01<b.amount||-e.amount<b.amount*1.15)continue;
+      const sc=Math.abs(dt);if(sc<bd){bd=sc;best=e}}
+    if(best){rem.set(best.id,(rem.has(best.id)?rem.get(best.id):-best.amount)-b.amount);b.cat=best.cat;b.link=best.id;best.got=(best.got||0)+b.amount}else if(b.amount>=200)b.cat='Ingresos'
+  });
+}
 function seed(){return {accounts:[],months:{},tx:[],rules:{}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.accounts)S=seed();
@@ -94,7 +137,7 @@ async function push(){
   if(busy){dirty=true;return false}
   busy=true;dirty=false;setSt('Guardando…');let ok=false;
   try{
-    const r=await api('PUT',{message:'Actualizar datos',content:b64e(JSON.stringify(S,null,1)),...(sha?{sha}:{})});
+    const r=await api('PUT',{message:'Actualizar datos',content:b64e(JSON.stringify(S)),...(sha?{sha}:{})});
     if(r.status===409||r.status===422)throw new Error('los datos se cambiaron desde otro dispositivo; recarga la página');
     if(r.status===404||r.status===403)throw new Error('no encuentro el repositorio o el token no puede escribir en él');
     if(r.status===401)throw new Error('el token no es válido o ha caducado');
@@ -127,7 +170,7 @@ function bindSync(){
   const d=document.getElementById('gD');
   if(d)d.onclick=()=>{if(confirm('Se olvidará el token en este navegador. Los datos de GitHub no se borran.')){G=null;sha=null;localStorage.removeItem(CFG);setSt('Solo en este navegador');render()}};
 }
-const eur=(n,d=0)=>n==null||isNaN(n)?'—':n.toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=(n,d=0)=>n==null||isNaN(n)?'—':(Math.abs(n)<0.005?0:n).toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=(n,d=0)=>n==null||isNaN(n)?'—':`<span class="${n>=0?'pos':'neg'}">${n>=0?'+':''}${eur(n,d)}</span>`;
 const pct=n=>n==null||!isFinite(n)?'—':(n*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -138,7 +181,7 @@ const fmtIn=n=>n==null?'':n.toLocaleString('es-ES',{minimumFractionDigits:2,maxi
 const hasBal=m=>S.months[m]&&Object.keys(S.months[m].bal||{}).length>0;
 const snaps=()=>Object.keys(S.months).filter(hasBal).sort();
 const tot=(m,f)=>S.accounts.reduce((s,a)=>f(a)?s+(S.months[m].bal[a.id]||0):s,0);
-const txSpend=(months,cat)=>-S.tx.reduce((s,t)=>months.includes(t.date.slice(0,7))&&t.cat!=='No contar'&&(!cat||t.cat===cat)?s+t.amount:s,0);
+const txSpend=(months,cat)=>-S.tx.reduce((s,t)=>months.includes(t.date.slice(0,7))&&!EXCL.has(t.cat)&&(!cat||t.cat===cat)?s+t.amount:s,0);
 function periods(){
   const sm=snaps();let prev=null;
   return sm.map(m=>{
@@ -217,68 +260,104 @@ function bindSaldos(){
     if(hasBal(selM)&&!confirm('Este mes ya tiene saldos. ¿Sobrescribirlos con los de '+mName(p)+'?'))return;
     M().bal={...S.months[p].bal};save();render()};
 }
-function parseCSV(t){t=t.replace(/^﻿/,'');const f=t.split('\n')[0],d=f.split(';').length>f.split(',').length?';':',';const rows=[];let r=[],c='',q=false;
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const f=t.split('\n')[0],d=f.split(';').length>f.split(',').length?';':',';const rows=[];let r=[],c='',q=false;
   for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}return rows.filter(r=>r.length>1)}
-function autoCat(t){const k=t.desc.toLowerCase();if(S.rules[k])return S.rules[k];
-  if(/exchange|topup|top-up|cambio|recarga/i.test(t.type)||/saving|ahorro|dep[oó]s|invest/i.test(t.product||''))return 'No contar';
-  if(t.amount>0&&!/refund|reembolso|devoluci/i.test(t.type))return 'No contar';
-  for(const [re,c] of KW)if(re.test(t.desc))return c;
-  if(/atm|cajero/i.test(t.type))return 'Efectivo';
-  if(/transfer/i.test(t.type))return 'Transferencias';
-  return 'Otros'}
-function importRevolut(text){
-  const rows=parseCSV(text);if(!rows.length)return alert('El archivo está vacío.');
+function rowsToTx(text){
+  const rows=parseCSV(text);if(!rows.length)throw new Error('El archivo está vacío.');
   const H=rows[0].map(h=>h.trim().toLowerCase()),col=(...n)=>H.findIndex(h=>n.some(x=>h.startsWith(x)));
   const c={type:col('type','tipo'),prod:col('product','producto'),d1:col('completed','fecha de final'),d0:col('started','fecha de inicio'),desc:col('description','descrip'),amt:col('amount','importe'),fee:col('fee','comisi'),st:col('state','estado'),bal:col('balance','saldo')};
   const dc=c.d0>=0?c.d0:c.d1;
-  if(c.amt<0||dc<0||c.desc<0)return alert('No reconozco el formato. Tiene que ser el extracto CSV de Revolut (columnas Type, Started Date, Description, Amount…).');
-  const seen=new Set(S.tx.map(t=>t.id));let add=0,dup=0;
+  if(c.amt<0||dc<0||c.desc<0)throw new Error('No reconozco el formato. Tiene que ser el extracto CSV de Revolut.');
+  const out=[];
   for(const r of rows.slice(1)){
     if(c.st>=0&&r[c.st]&&!/complet/i.test(r[c.st]))continue;
-    let d=(r[dc]||'').trim();const m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+    const raw=(r[dc]||'').trim();let d=raw;const m=d.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
     d=m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:d.slice(0,10);
     if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;
-    const amount=(parseNum(r[c.amt])||0)-(c.fee>=0?Math.abs(parseNum(r[c.fee])||0):0);if(!amount)continue;
-    const t={date:d,desc:(r[c.desc]||'').trim(),amount,type:c.type>=0?r[c.type]:'',product:c.prod>=0?r[c.prod]:''};
-    t.id=[r[dc],t.desc,amount,c.bal>=0?r[c.bal]:''].join('|');
-    if(seen.has(t.id)){dup++;continue}seen.add(t.id);t.cat=autoCat(t);S.tx.push(t);add++}
-  save();txM=null;render();alert(`${add} movimientos importados`+(dup?`, ${dup} ya estaban y se han omitido.`:'.'));
+    const amount=Math.round(((parseNum(r[c.amt])||0)-(c.fee>=0?Math.abs(parseNum(r[c.fee])||0):0))*100)/100;if(!amount)continue;
+    const t={date:d,time:(raw.match(/(\d\d:\d\d)/)||[])[1]||'12:00',desc:(r[c.desc]||'').trim(),amount,type:c.type>=0?r[c.type]:'',product:c.prod>=0?r[c.prod]:''};
+    if(/ahorro|saving/i.test(t.product)&&/pocket|fondos monetarios|savings|vault|cuenta flexible/i.test(t.desc))continue; // espejo del movimiento de la cuenta principal
+    t.id=[raw,t.desc,amount,c.bal>=0?r[c.bal]:''].join('|');
+    if(isBizumIn(t))t.kind='bizum';
+    out.push(t);
+  }
+  return out;
 }
+function importRevolut(text){
+  let rows;try{rows=rowsToTx(text)}catch(e){return alert(e.message)}
+  const seen=new Set(S.tx.map(t=>t.id));let add=0,dup=0;
+  for(const t of rows){if(seen.has(t.id)){dup++;continue}seen.add(t.id);t.cat=catFor(t);S.tx.push(t);add++}
+  linkRefunds();save();txM=null;render();alert(`${add} movimientos importados`+(dup?`, ${dup} ya estaban y se han omitido.`:'.'));
+}
+let showAll=false;
+const isSpend=t=>!EXCL.has(t.cat);
+function mStats(m){const tx=S.tx.filter(t=>t.date.startsWith(m)&&isSpend(t));
+  const bruto=-tx.reduce((s,t)=>t.amount<0?s+t.amount:s,0),bz=tx.reduce((s,t)=>t.kind==='bizum'?s+t.amount:s,0),dev=tx.reduce((s,t)=>t.amount>0&&t.kind!=='bizum'?s+t.amount:s,0);
+  return {bruto,bz,dev,neto:bruto-bz-dev}}
+const addM=(m,k)=>{const i=mIdx(m)-1+k;return Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0')};
+function spendChart(ms,sel){
+  const W=900,H=200,L=46,R=8,T=12,B=26,n=ms.length,bw=(W-L-R)/n,st=ms.map(mStats),hi=Math.max(...st.map(s=>s.bruto),1)*1.05,Y=v=>T+(1-v/hi)*(H-T-B);
+  let g='';for(let i=0;i<=3;i++){const v=hi*i/3;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v>=1000?(v/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+'k':Math.round(v)}</text>`}
+  const k=Math.ceil(n/12);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="cursor:pointer">${g}${ms.map((m,i)=>{const s=st[i],x=L+i*bw+bw*.15,w=bw*.7,on=m===sel;
+    return `<g data-m="${m}"><rect x="${L+i*bw}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent"/><rect x="${x}" y="${Y(s.bruto)}" width="${w}" height="${Y(0)-Y(s.bruto)}" fill="var(--acc)" opacity="${on?.35:.18}" rx="2"/><rect x="${x}" y="${Y(Math.max(s.neto,0))}" width="${w}" height="${Y(0)-Y(Math.max(s.neto,0))}" fill="var(--acc)" opacity="${on?1:.75}" rx="2"/><title>${mName(m)} · neto ${eur(s.neto)} · bruto ${eur(s.bruto)} · devuelto ${eur(s.bz+s.dev)}</title>${i%k===0||on?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" ${on?'style="fill:var(--ink);font-weight:600"':''}>${mName(m)}</text>`:''}</g>`}).join('')}</svg>`}
 function vGastos(){
   let h=`<div class="card"><h2>Extracto de Revolut</h2><div class="row"><label class="btn" style="flex-direction:row;color:var(--ink);font-size:14px">Importar CSV de Revolut<input type="file" id="csv" accept=".csv" hidden></label>
   <span class="mute">${S.tx.length} movimientos guardados. Puedes importar extractos que se solapen: los repetidos se omiten.</span></div>
-  <p class="note">En Revolut: cuenta → Extracto → Excel/CSV. El archivo se lee aquí, en tu ordenador; no se envía a ningún sitio.</p></div>`;
+  <p class="note">En Revolut: cuenta → Extracto → Excel/CSV, con el periodo que quieras. No cuentan como gasto los traspasos entre tus cuentas, pockets y fondos, las inversiones ni los ingresos. Cada Bizum que recibes se descuenta del gasto que adelantaste esos días; uno de 200 € o más sin gasto asociado cuenta como ingreso.</p></div>`;
   if(!S.tx.length)return h;
-  const ms=[...new Set(S.tx.map(t=>t.date.slice(0,7)))].sort();if(!txM||!ms.includes(txM))txM=ms[ms.length-1];
-  const total=txSpend([txM]);
-  h+=`<div class="card"><h2>Gasto por categoría</h2><div class="row"><label>Mes<select id="txM">${ms.map(m=>`<option value="${m}"${m===txM?' selected':''}>${mName(m)}</option>`).join('')}</select></label><strong style="margin-left:auto">Total: ${eur(total,2)}</strong></div>
-  ${bars(CATS.filter(c=>c!=='No contar').map(c=>({n:c,v:txSpend([txM],c)})),total||1)}</div>`;
-  if(ms.length>1)h+=`<div class="card"><h2>Categorías por mes</h2><div class="scroll"><table><tr><th>Categoría</th>${ms.map(m=>`<th>${mName(m)}</th>`).join('')}</tr>
-  ${CATS.filter(c=>c!=='No contar'&&ms.some(m=>Math.abs(txSpend([m],c))>0.005)).map(c=>`<tr><td>${c}</td>${ms.map(m=>`<td>${eur(txSpend([m],c))}</td>`).join('')}</tr>`).join('')}
-  <tr class="grp"><td>Total</td>${ms.map(m=>`<td>${eur(txSpend([m]))}</td>`).join('')}</tr></table></div></div>`;
-  const list=S.tx.map((t,i)=>[t,i]).filter(([t])=>t.date.startsWith(txM)).sort((a,b)=>b[0].date.localeCompare(a[0].date));
-  h+=`<div class="card"><h2>Movimientos · ${mName(txM)}</h2><div class="scroll"><table><tr><th>Fecha</th><th style="text-align:left">Descripción</th><th>Importe</th><th>Categoría</th></tr>
-  ${list.map(([t,i])=>`<tr${t.cat==='No contar'?' class="mute"':''}><td>${t.date.slice(8)}/${t.date.slice(5,7)}</td><td style="text-align:left;white-space:normal">${esc(t.desc)}</td><td>${eur(t.amount,2)}</td><td><select data-i="${i}">${CATS.map(c=>`<option${c===t.cat?' selected':''}>${c}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
-  <p class="note">Al cambiar una categoría se aplica a todos los movimientos con la misma descripción, también en futuros extractos. «No contar» es para traspasos entre tus cuentas, cambios de divisa o recargas.</p></div>`;
+  const ms0=[...new Set(S.tx.filter(isSpend).map(t=>t.date.slice(0,7)))].sort();if(!ms0.length)return h;
+  const last=ms0[ms0.length-1];if(!txM||!ms0.includes(txM))txM=last;
+  const ms=[];for(let m=addM(last,-23);m<=last;m=addM(m,1))ms.push(m);
+  const s=mStats(txM),prev12=[];for(let i=1;i<=12;i++)prev12.push(mStats(addM(txM,-i)).neto);const avg=prev12.reduce((a,b)=>a+b,0)/12;
+  h+=`<div class="kpis">
+  <div class="kpi"><div class="l">Gasto real · ${mName(txM)}</div><div class="v">${eur(s.neto)}</div><div class="s">${avg?(s.neto>avg?'<span class="neg">':'<span class="pos">')+(s.neto>avg?'+':'')+pct(s.neto/avg-1)+'</span> frente a tu media':''}</div></div>
+  <div class="kpi"><div class="l">Pagado con la tarjeta</div><div class="v">${eur(s.bruto)}</div><div class="s">antes de descontar lo que te devuelven</div></div>
+  <div class="kpi"><div class="l">Te han devuelto</div><div class="v pos">${eur(s.bz+s.dev)}</div><div class="s">${eur(s.bz)} por Bizum · ${eur(s.dev)} devoluciones</div></div>
+  <div class="kpi"><div class="l">Media 12 meses anteriores</div><div class="v">${eur(avg)}</div><div class="s">gasto real al mes</div></div></div>`;
+  h+=`<div class="card"><h2>Gasto real por mes</h2>${spendChart(ms,txM)}<p class="note">Barra oscura: gasto real. Parte clara: lo que te devolvieron. Pulsa un mes para verlo.</p></div>`;
+  const cats=CATS.filter(c=>!EXCL.has(c)),inM=S.tx.filter(t=>t.date.startsWith(txM)&&isSpend(t));
+  const cv=cats.map(c=>{const tx=inM.filter(t=>t.cat===c);return {n:c,c:CCOL[c],v:-tx.reduce((a,t)=>a+t.amount,0),back:tx.reduce((a,t)=>t.amount>0?a+t.amount:a,0)}}).filter(x=>Math.abs(x.v)>0.005||x.back>0);
+  const tot=Math.max(s.neto,1);
+  h+=`<div class="two"><div class="card"><h2>Categorías · ${mName(txM)}</h2><div class="row"><label>Mes<select id="txM">${ms0.slice().reverse().map(m=>`<option value="${m}"${m===txM?' selected':''}>${mName(m)}</option>`).join('')}</select></label></div>
+  ${cv.sort((a,b)=>b.v-a.v).map(x=>`<div class="bar"><span>${x.n}</span><span class="t"><i style="width:${Math.max(0,x.v/tot*100)}%;background:${x.c}"></i></span><span>${eur(x.v)}</span><span class="mute">${x.v>0?pct(x.v/tot):''}</span></div>${x.back>0.005&&x.n!=='Reembolsos'?`<div class="mute" style="font-size:11.5px;margin:-3px 0 4px 160px">ya descontados ${eur(x.back)} devueltos</div>`:''}`).join('')}
+  <p class="note">«Reembolsos» son Bizum recibidos que no se han podido emparejar con un gasto concreto; restan del total.</p></div>`;
+  const ys=[...new Set(S.tx.filter(isSpend).map(t=>t.date.slice(0,4)))].sort().reverse().slice(0,4);
+  const yv=(y,c)=>-S.tx.reduce((a,t)=>t.date.startsWith(y)&&isSpend(t)&&(!c||t.cat===c)?a+t.amount:a,0);
+  h+=`<div class="card"><h2>Por año</h2><div class="scroll"><table><tr><th>Categoría</th>${ys.map(y=>`<th>${y}</th>`).join('')}</tr>
+  ${cats.filter(c=>ys.some(y=>Math.abs(yv(y,c))>0.5)).sort((a,b)=>yv(ys[0],b)-yv(ys[0],a)).map(c=>`<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${CCOL[c]};margin-right:6px"></span>${c}</td>${ys.map(y=>`<td>${eur(yv(y,c))}</td>`).join('')}</tr>`).join('')}
+  <tr class="grp"><td>Total</td>${ys.map(y=>`<td>${eur(yv(y))}</td>`).join('')}</tr></table></div></div></div>`;
+  const byId=new Map(S.tx.map(t=>[t.id,t]));
+  const list=S.tx.map((t,i)=>[t,i]).filter(([t])=>t.date.startsWith(txM)&&(showAll||isSpend(t))).sort((a,b)=>(b[0].date+b[0].time).localeCompare(a[0].date+a[0].time));
+  const hidden=S.tx.filter(t=>t.date.startsWith(txM)&&!isSpend(t)).length;
+  h+=`<div class="card"><h2>Movimientos · ${mName(txM)}</h2><div class="row"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px"><input type="checkbox" id="showAll"${showAll?' checked':''}> Mostrar también traspasos, inversiones e ingresos (${hidden})</label></div><div class="scroll"><table><tr><th>Fecha</th><th style="text-align:left">Descripción</th><th>Importe</th><th>Categoría</th></tr>
+  ${list.map(([t,i])=>{const l=t.link&&byId.get(t.link);const note=t.kind==='bizum'?(l?`↩ descuenta de «${esc(l.desc)}» (${l.date.slice(8)}/${l.date.slice(5,7)})`:'↩ Bizum recibido sin gasto asociado'):t.got?`te devolvieron ${eur(t.got,2)} · real ${eur(t.amount+t.got,2)}`:'';
+    return `<tr${!isSpend(t)?' class="mute"':''}><td>${t.date.slice(8)}/${t.date.slice(5,7)}</td><td style="text-align:left;white-space:normal">${esc(t.desc)}${note?`<div class="${t.kind==='bizum'||t.got?'pos':'mute'}" style="font-size:11.5px">${note}</div>`:''}</td><td class="${t.amount>0?'pos':''}">${eur(t.amount,2)}</td><td><select data-i="${i}">${CATS.map(c=>`<option${c===t.cat?' selected':''}>${c}</option>`).join('')}</select></td></tr>`}).join('')}</table></div>
+  <p class="note">Al cambiar la categoría de un gasto se aplica a todos los del mismo comercio, también en extractos futuros. En un Bizum recibido solo cambia ese.</p></div>`;
   return h;
 }
 function bindGastos(){
   document.getElementById('csv').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(importRevolut)};
   const s=document.getElementById('txM');if(s)s.onchange=()=>{txM=s.value;render()};
-  document.querySelectorAll('select[data-i]').forEach(el=>el.onchange=()=>{const t=S.tx[el.dataset.i];S.rules[t.desc.toLowerCase()]=el.value;
-    S.tx.forEach(x=>{if(x.desc.toLowerCase()===t.desc.toLowerCase())x.cat=el.value});save();render()});
+  const a=document.getElementById('showAll');if(a)a.onchange=()=>{showAll=a.checked;render()};
+  document.querySelectorAll('svg g[data-m]').forEach(g=>g.onclick=()=>{txM=g.dataset.m;render()});
+  document.querySelectorAll('select[data-i]').forEach(el=>el.onchange=()=>{const t=S.tx[el.dataset.i];
+    if(t.kind==='bizum'){t.cat=el.value;t.manual=true}
+    else{const k=t.desc.toLowerCase();S.rules[k]=el.value;S.tx.forEach(x=>{if(x.kind!=='bizum'&&x.desc.toLowerCase()===k)x.cat=el.value})}
+    linkRefunds();save();render()});
 }
 function vCuentas(){
   return `<div class="card"><h2>Cuentas</h2><table><tr><th>Nombre</th><th>Tipo</th><th></th></tr>
   ${S.accounts.map((a,i)=>`<tr><td><input data-n="${i}" value="${esc(a.name)}" style="width:100%;min-width:240px"></td><td><select data-t="${i}">${Object.keys(TYPES).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${TYPES[t].n}</option>`).join('')}</select></td><td><button data-d="${i}">Quitar</button></td></tr>`).join('')}</table>
   <div class="row" style="margin-top:14px"><button id="addA">Añadir cuenta</button></div>
-  <p class="note">«Liquidez» es dinero disponible (cuentas, efectivo); se usa para calcular el gasto real y el colchón. Quitar una cuenta la saca de todos los meses.</p></div>`;
+  <div class="row" style="margin-top:18px"><label style="flex:1">Tus nombres en el banco (traspasos entre tus cuentas), separados por comas<input id="own" value="${esc((S.ownNames||[]).join(', '))}" style="width:100%"></label></div><div class="row"><label style="flex:1">Titulares de la cuenta conjunta, separados por comas<input id="joint" value="${esc((S.jointNames||[]).join(', '))}" style="width:100%"></label></div><p class="note">«Liquidez» es dinero disponible (cuentas, efectivo); se usa para calcular el gasto real y el colchón. Quitar una cuenta la saca de todos los meses.</p></div>`;
 }
 function bindCuentas(){
   document.querySelectorAll('[data-n]').forEach(e=>e.onchange=()=>{S.accounts[e.dataset.n].name=e.value.trim()||'Sin nombre';save()});
   document.querySelectorAll('[data-t]').forEach(e=>e.onchange=()=>{S.accounts[e.dataset.t].type=e.value;save()});
   document.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{const a=S.accounts[e.dataset.d];if(confirm('¿Quitar «'+a.name+'» y sus saldos de todos los meses?')){S.accounts.splice(e.dataset.d,1);for(const m in S.months)delete S.months[m].bal[a.id];save();render()}});
+  const nm=(id,k)=>document.getElementById(id).onchange=e=>{S[k]=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);S.tx.forEach(t=>{if(t.kind!=='bizum')t.cat=catFor(t)});linkRefunds();save()};nm('own','ownNames');nm('joint','jointNames');
   document.getElementById('addA').onclick=()=>{S.accounts.push({id:'a'+Date.now(),name:'Nueva cuenta',type:'liquidez'});save();render()};
 }
 const TABS={panel:['Panel',vPanel],saldos:['Saldos del mes',vSaldos,bindSaldos],gastos:['Gastos',vGastos,bindGastos],cuentas:['Cuentas',vCuentas,bindCuentas],sync:['GitHub',vSync,bindSync]};
