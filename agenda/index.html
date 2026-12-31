@@ -145,9 +145,9 @@ const nw=s=>/^\d+$/.test(s)?+s:NUMW[s]||null;
 const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
 const TAGS=[
  ['compras',/\b(comprar|compra|super|mercadona|lidl|aldi|carrefour|pedir|amazon|encargar)\b/],
- ['salud',/\b(medico|dentista|cita|farmacia|analisis|fisio|vacuna|pastilla|receta|hospital|gimnasio|gym|entrenar)\b/],
+ ['salud',/\b(medico|dentista|cita|farmacia|analisis|fisio|vacuna|pastilla|receta|hospital|gimnasio|gym|entrenar|peluquer[a-z]*|barber[a-z]*)\b/],
  ['viajes',/\b(vuelo|avion|aeropuerto|hotel|maleta|billete|viaje|tren|reserva|pasaporte|airbnb|booking|check-?in)\b/],
- ['trabajo',/\b(reunion|cliente|email|correo|presupuesto|factura|propuesta|llamada|oficina|jefe|proyecto|entregar|informe|presentacion)\b/],
+ ['trabajo',/\b(reunion|cliente|email|correo|presupuesto|factura|propuesta|llamada|oficina|jefe|proyecto|entregar|informe|presentacion|inventario)\b/],
  ['casa',/\b(pagar|recibo|alquiler|limpiar|lavadora|basura|luz|agua|internet|arreglar|fontanero|piso|casa|ikea)\b/],
  ['dinero',/\b(banco|transferencia|bizum|devolver|cobrar|hacienda|renta|impuesto|seguro|myinvestor|revolut)\b/],
  ['social',/\b(cumple|cumpleanos|cena|comida con|quedar|quedada|boda|fiesta|regalo|llamar a mama|llamar a papa|visitar)\b/]];
@@ -199,7 +199,7 @@ function parseItem(raw,now=new Date()){
   // limpiar título
   let title=s.replace(/\s+/g,' ').trim();
   const LEAD=/^(?:por favor\s+|oye\s+|porfa\s+)?(?:ap[uú]nta(?:me|lo)?|apuntar|an[oó]ta(?:me|lo)?|anotar|pon(?:me|lo)?|recu[eé]rda(?:me|lo)?|recordar(?:me)?|av[ií]sa(?:me)?|ac[uú]erda(?:te)?\s+de|acordarme\s+de|no\s+(?:me\s+)?olvid(?:ar|es|e)(?:\s+de)?|ojo(?:\s+con)?|nota|mete(?:me|lo)?|a[ñn]ade|agendar?)(?=[\s:,]|$)[\s:,]*/i;
-  const LEAD2=/^(?:para|que|de|a|en|el|la|y)(?=[\s:,])[\s:,]+/i;
+  const LEAD2=/^(?:para|que|de|a|en|el|la|y|luego|despu[eé]s|tambi[eé]n|adem[aá]s|y luego)(?=[\s:,])[\s:,]+/i;
   for(let i=0;i<5;i++){const o=title;title=title.replace(LEAD,'').replace(LEAD2,'');if(o===title)break}
   title=title.replace(/^(?:tengo\s+que|tenemos\s+que|hay\s+que|debo|deber[ií]a|necesito|quiero|me\s+toca|toca)\s+/i,'');
   title=title.replace(/^(?:tengo|tenemos|hay)\s+(?:(?:un|una|unos|unas|el|la|los|las)\s+)?/i,'');
@@ -213,13 +213,13 @@ function parseItem(raw,now=new Date()){
 }
 
 const VSTOP=new Set(['lugar','mar','bar','hogar','collar','azucar','alquiler','taller','mujer','ayer','placer','senor','mayor','menor','par','super','amor','dolor','color','sabor','motor','ordenador','cargador','calcetin','cuarto','cajer','jugador','abrir'.slice(0,0)]);
-function isVerb(w){w=strip((w||'').toLowerCase()).replace(/[^a-zñ]/g,'');if(!w||VSTOP.has(w))return false;return /^[a-zñ]{2,}(ar|er|ir)(me|te|se|nos|lo|la|le|les|los|las)?$/.test(w)}
+function isVerb(w){w=strip((w||'').toLowerCase()).replace(/[^a-zñ]/g,'');if(!w||VSTOP.has(w))return false;return /^(ir|ver|dar|oir|reir)(me|te|se|nos|lo|la|le|les|los|las)?$/.test(w)||/^[a-zñ]{2,}(ar|er|ir)(me|te|se|nos|lo|la|le|les|los|las)?$/.test(w)}
 const ACC={navidad:'Navidad',papa:'papá',mama:'mamá',movil:'móvil',telefono:'teléfono',medico:'médico',cafe:'café',arbol:'árbol'};
 const cap=s=>{s=s.trim().split(/\s+/).map(w=>ACC[w.toLowerCase()]||w).join(' ');return s.charAt(0).toUpperCase()+s.slice(1)};
 const nat=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0];
 function normTime(s){return s.replace(/(\d{1,2})\s+y\s+media\b/gi,'$1:30').replace(/(\d{1,2})\s+y\s+cuarto\b/gi,'$1:15').replace(/(\d{1,2})\s+menos\s+cuarto\b/gi,(m,h)=>(+h-1)+':45')}
 function clauses(line){const ch=line.split(/\s*,\s*|\s+y\s+|\s+e\s+/).map(s=>s.trim()).filter(Boolean),out=[];
-  for(const c of ch){const w=c.replace(/^(y|e|tambien|también|luego|despues|después|ademas|además)\s+/i,'').split(/\s+/)[0];if(!out.length||isVerb(w))out.push([c]);else out[out.length-1].push(c)}
+  for(const c of ch){const w=c.replace(/^(?:(?:y|e|tambien|también|luego|despues|después|ademas|además|antes|y luego)\s+)+/i,'').replace(/^(?:(?:tengo|tenemos|hay|tendr[eé]|tendr[ií]a)\s+que|debo|deber[ií]a|necesito|quiero|me\s+toca|toca|ap[uú]nta(?:me)?|recu[eé]rda(?:me)?|pon(?:me)?)\s+/i,'').split(/\s+/)[0];if(!out.length||isVerb(w))out.push([c]);else out[out.length-1].push(c)}
   return out.map(g=>nat(g))}
 function subtasks(p){const parts=p.title.split(/\s*,\s*|\s+y\s+/).map(s=>s.trim()).filter(Boolean);if(parts.length<2)return p;
   const rest=parts.slice(1),k=Math.max(1,rest.map(x=>x.split(/\s+/).length).sort((a,b)=>a-b)[Math.floor(rest.length/2)]),fw=parts[0].split(/\s+/);
