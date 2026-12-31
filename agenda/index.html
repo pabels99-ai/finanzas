@@ -105,6 +105,12 @@ label input,label select,label textarea{margin-top:5px}
 .day.today span{color:var(--acc);font-weight:800}
 .day.sel{background:var(--acc)}.day.sel span{color:#fff;font-weight:700}.day.sel i b{background:#fff!important}
 .search{margin-top:14px}
+.tbtn{background:color-mix(in srgb,var(--c) 14%,transparent);border:0;border-radius:99px;padding:1px 8px 1px 7px;font:inherit;font-size:12.5px;cursor:pointer}
+.tbtn.none{background:none;color:var(--mute);border:1px dashed var(--line);padding:0 7px}.tbtn.none:before{display:none}
+.tagpick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.tp{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:600;padding:9px 14px;border-radius:99px;cursor:pointer;text-transform:capitalize}
+.tp.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.tagsel{width:100%;margin-top:5px;text-align:left;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px;cursor:pointer;text-transform:capitalize}
 .subs{display:flex;flex-direction:column;gap:2px;margin-top:8px}
 .sub{display:flex;align-items:center;gap:9px;background:none;border:0;padding:4px 0;font:inherit;font-size:14.5px;color:var(--ink2);text-align:left;cursor:pointer}
 .sub i{flex:none;width:17px;height:17px;border-radius:5px;border:1.8px solid var(--mute);display:grid;place-items:center}
@@ -143,14 +149,21 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const NUMW={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30};
 const nw=s=>/^\d+$/.test(s)?+s:NUMW[s]||null;
 const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'');
-const TAGS=[
- ['compras',/\b(comprar|compra|super|mercadona|lidl|aldi|carrefour|pedir|amazon|encargar)\b/],
- ['salud',/\b(medico|dentista|cita|farmacia|analisis|fisio|vacuna|pastilla|receta|hospital|gimnasio|gym|entrenar|peluquer[a-z]*|barber[a-z]*)\b/],
- ['viajes',/\b(vuelo|avion|aeropuerto|hotel|maleta|billete|viaje|tren|reserva|pasaporte|airbnb|booking|check-?in)\b/],
- ['trabajo',/\b(reunion|cliente|email|correo|presupuesto|factura|propuesta|llamada|oficina|jefe|proyecto|entregar|informe|presentacion|inventario)\b/],
- ['casa',/\b(pagar|recibo|alquiler|limpiar|lavadora|basura|luz|agua|internet|arreglar|fontanero|piso|casa|ikea)\b/],
- ['dinero',/\b(banco|transferencia|bizum|devolver|cobrar|hacienda|renta|impuesto|seguro|myinvestor|revolut)\b/],
- ['social',/\b(cumple|cumpleanos|cena|comida con|quedar|quedada|boda|fiesta|regalo|llamar a mama|llamar a papa|visitar)\b/]];
+const TAGW={
+ compras:['compr','super','mercadona','lidl','aldi','carrefour','amazon','pedir','encarg','regal','leche','pan','huevo','fruta','verdur','champu','detergent','tienda online'],
+ viajes:['vuelo','avion','aeropuerto','hotel','maleta','billete','viaje','tren','pasaporte','airbnb','booking','checkin','check in','alquilar coche','visado'],
+ salud:['medic','dentist','doctor','cita','farmacia','analisis','analitica','fisio','vacuna','pastilla','receta','hospital','gimnasio','gym','entrenar','correr','yoga','oculista','optica','psicolog','dieta','ambulatorio','urgencias','vitamina'],
+ trabajo:['trabaj','curro','oficina','client','reunion','meeting','call','email','mail','correo','presupuesto','factur','propuesta','proyecto','informe','entreg','deadline','jefe','equipo','pedido','proveedor','stock','inventario','almacen','nomina','contrato','firmar','excel','presentacion','linkedin','entrevista','shopify','web','disen','catalogo','muestra','socio','empresa','autonomo','chicos'],
+ casa:['casa','piso','hogar','alquiler','recibo','limpi','lavadora','lavavajillas','basura','luz','agua','gas','internet','wifi','router','arregl','repar','fontaner','electricista','ikea','mueble','sofa','colchon','cocina','plancha','tender','fregar','aspirar','comunidad','vecino','llaves','caldera','calefaccion','reforma','pintar','bombilla','persiana','jardin','plantas','regar','perro','gato','veterinario','mascota'],
+ dinero:['banco','transferencia','bizum','devolver','cobrar','hacienda','renta','impuesto','seguro','myinvestor','revolut','tarjeta','inversion','invertir','ahorro','hipoteca','prestamo','deuda','kraken','mintos'],
+ social:['cumple','cena','comida','quedar','quedada','boda','fiesta','birra','cerveza','amigos','novia','novio','mama','papa','abuel','padres','familia','visitar','felicitar','comer con'],
+ personal:['dni','carnet','renovar','ropa','libro','leer','curso','estudi','aprender','peluquer','barber','ordenar','meditar','idioma','ingles','coche','taller','itv','gasolin','parking','multa','neumatic']};
+const TAGKEYS=Object.keys(TAGW);
+const GENERIC=new Set(['hacer','tener','poner','llamar','mandar','enviar','revisar','mirar','buscar','preparar','pagar','para','antes','despues','luego','mismo','todo','todos','esta','este','unos','unas','sobre','desde','hasta','tengo','quiero']);
+function tagToks(title){return strip(title.toLowerCase()).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).filter(Boolean)}
+function inferTag(title){const toks=tagToks(title),tl=' '+toks.join(' ')+' ';
+  if(typeof learnedTag==='function'){const l=learnedTag(toks);if(l)return l}
+  let best=null,bs=0;for(const tag of TAGKEYS){let s=0;for(const w of TAGW[tag]){if(w.includes(' ')){if(tl.includes(' '+w+' ')||tl.includes(' '+w))s+=2}else if(w.length<=4?toks.includes(w):toks.some(t=>t.startsWith(w))){s+=w.length>=5?2:1.5;if(w.length<=4?toks[0]===w:toks[0].startsWith(w))s+=2}}if(s>bs){bs=s;best=tag}}return best}
 function splitItems(text){
   return text.replace(/\r/g,'').split(/\n+|;|\.\s+(?=[A-ZÁÉÍÓÚÑ¿¡])|\s+-\s+/).map(s=>s.replace(/^\s*([-*•·–]|\d+[.)]|\[ ?\])\s*/,'').trim()).filter(s=>s.length>1);
 }
@@ -161,6 +174,7 @@ function parseItem(raw,now=new Date()){
   const cut=(re)=>{const m=low.match(re);if(!m)return null;const i=m.index,j=i+m[0].length;s=s.slice(0,i)+' '+s.slice(j);low=low.slice(0,i)+' '+low.slice(j);return m};
   // etiqueta explícita
   let m=cut(/\s#([a-z0-9ñ_-]+)/);if(m)tag=m[1];
+  m=cut(/[\s,(]+(?:es|de|del|tema|para|categoria|etiqueta|en)\s+(trabajo|curro|casa|compras|compra|salud|dinero|social|viajes|viaje|personal)\)?(?=\s*$)/)||cut(/\s\((trabajo|casa|compras|salud|dinero|social|viajes|personal)\)/);if(m&&!tag)tag={curro:'trabajo',compra:'compras',viaje:'viajes'}[m[1]]||m[1];
   // prioridad
   if(cut(/\s(urgente|importante|prioridad|!!+)(?=\s)/))prio=true;
   // repetición
@@ -207,7 +221,7 @@ function parseItem(raw,now=new Date()){
   for(let i=0;i<3;i++)title=title.replace(/[\s,;:]+(?:el|la|los|las|a|de|del|para|y|que|con|por|en|antes|despues)$/i,'').replace(/[\s,;:.]+$/,'').trim();
   title=title.charAt(0).toUpperCase()+title.slice(1);
   const tl=strip(title.toLowerCase());
-  if(!tag)for(const [t,re] of TAGS)if(re.test(tl)){tag=t;break}
+  if(!tag)tag=inferTag(title);
   if(/\bcumple/.test(tl)&&!repeat&&date)repeat='yearly';
   return {title:title||raw.trim(),date:date?ymd(date):null,time,repeat,prio,tag};
 }
@@ -265,7 +279,19 @@ function nice(d){if(!d)return '';const t=TODAY(),diff=Math.round((fromYmd(d)-fro
   return DOWS[x.getDay()]+' '+x.getDate()+' '+MS[x.getMonth()]+(x.getFullYear()!==new Date().getFullYear()?' '+x.getFullYear():'')}
 function nextDate(t){const d=fromYmd(t.date);if(t.repeat==='daily')d.setDate(d.getDate()+1);else if(t.repeat==='weekly')d.setDate(d.getDate()+7);else if(t.repeat==='monthly')d.setMonth(d.getMonth()+1);else if(t.repeat==='yearly')d.setFullYear(d.getFullYear()+1);return ymd(d)}
 const REP={daily:'Cada día',weekly:'Cada semana',monthly:'Cada mes',yearly:'Cada año'};
-const TAGC={trabajo:'#6366f1',compras:'#10b981',salud:'#ef4444',casa:'#f59e0b',dinero:'#14b8a6',social:'#ec4899'};
+const TAGC={casa:'#f59e0b',trabajo:'#6366f1',compras:'#10b981',salud:'#ef4444',dinero:'#14b8a6',social:'#ec4899',viajes:'#0ea5e9',personal:'#a855f7'};
+const TAGI={casa:'🏠',trabajo:'💼',compras:'🛒',salud:'❤️',dinero:'💶',social:'🎉',viajes:'✈️',personal:'👤'};
+const allTags=()=>[...new Set([...Object.keys(TAGC),...S.tasks.map(x=>x.tag).filter(Boolean)])];
+/* aprende de tus cambios de etiqueta */
+const GEN=new Set(['llevar','traer','sacar','hablar','escribir','contestar','responder','pedir','dejar','coger','recoger','quedar','ver','mirar','acabar','terminar','empezar','organizar','cambiar','hacer','tener','poner','llamar','mandar','enviar','revisar','mirar','buscar','preparar','pagar','comprar','para','antes','despues','luego','mismo','todo','todos','esta','este','unos','unas','sobre','desde','hasta','tengo','quiero','con','los','las','del']);
+const learnWords=title=>strip(title.toLowerCase()).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).filter(w=>w.length>=4&&!GEN.has(w));
+function learn(title,tag){if(!tag)return;S.learn=S.learn||{};for(const w of learnWords(title)){const e=S.learn[w]=S.learn[w]||{};for(const k in e)if(k!==tag)e[k]=Math.max(0,e[k]-1);e[tag]=(e[tag]||0)+2}}
+function learnedTag(toks){if(!S.learn)return null;const sc={};for(const w of toks){const e=S.learn[w];if(e)for(const k in e)sc[k]=(sc[k]||0)+e[k]}let best=null,b=1.5;for(const k in sc)if(sc[k]>b){b=sc[k];best=k}return best}
+function pickTag(cur,cb){const ov=document.createElement('div');ov.className='ov';ov.style.zIndex=60;
+  ov.innerHTML=`<div class="sheet"><div class="grab"></div><div class="shd"><b>Etiqueta</b><button class="ib" id="px">✕</button></div><div class="tagpick">${allTags().map(t=>`<button class="tp${t===cur?' on':''}" data-pt="${esc(t)}" style="--c:${tagColor(t)}">${TAGI[t]||'🏷️'} ${esc(t)}</button>`).join('')}<button class="tp" data-pt="__new">＋ Otra…</button>${cur?'<button class="tp" data-pt="">Sin etiqueta</button>':''}</div><p class="xs">La app aprende: la próxima vez que escribas algo parecido, usará esta etiqueta.</p></div>`;
+  document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));const close=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),200)};
+  ov.querySelector('#px').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+  ov.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{let v=b.dataset.pt;if(v==='__new'){v=(prompt('Nombre de la etiqueta')||'').trim().toLowerCase();if(!v)return}close();cb(v||null)})}
 const tagColor=t=>TAGC[t]||(t?`hsl(${[...t].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360} 60% 55%)`:'var(--mute)');
 
 /* ===== Vistas ===== */
@@ -277,7 +303,7 @@ function row(t){
   return `<div class="task${t.done?' done':''}${t.prio?' prio':''}" data-id="${t.id}">
    <button class="chk" data-chk="${t.id}" aria-label="Completar"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
    <div class="tb" data-open="${t.id}"><div class="tt">${t.prio?'<span class="flag">!</span>':''}${esc(t.title)}</div>
-   <div class="meta">${t.date?`<span class="${od?'late':''}">${nice(t.date)}${t.time?' · '+t.time:''}</span>`:''}${t.repeat?`<span>↻ ${REP[t.repeat]}</span>`:''}${t.tag?`<span class="tag" style="--c:${tagColor(t.tag)}">${esc(t.tag)}</span>`:''}${t.sub&&t.sub.length?`<span class="sp2">☑ ${t.sub.filter(s=>s.d).length}/${t.sub.length}</span>`:''}${t.notes?'<span>✎</span>':''}</div>
+   <div class="meta">${t.date?`<span class="${od?'late':''}">${nice(t.date)}${t.time?' · '+t.time:''}</span>`:''}${t.repeat?`<span>↻ ${REP[t.repeat]}</span>`:''}${t.ghost?'':`<button class="tag tbtn${t.tag?'':' none'}" data-tg="${t.id}" style="--c:${tagColor(t.tag)}">${t.tag?esc(t.tag):'＋ etiqueta'}</button>`}${t.sub&&t.sub.length?`<span class="sp2">☑ ${t.sub.filter(s=>s.d).length}/${t.sub.length}</span>`:''}${t.notes?'<span>✎</span>':''}</div>
    ${t.sub&&t.sub.length&&!t.done&&!t.ghost?`<div class="subs">${t.sub.map((s,i)=>`<button class="sub${s.d?' d':''}" data-sub="${t.id}:${i}"><i></i><span>${esc(s.t)}</span></button>`).join('')}</div>`:''}</div></div>`}
 function section(title,list,cls=''){if(!list.length)return '';return `<div class="sec ${cls}"><div class="sh"><span>${title}</span><span class="cnt">${list.length}</span></div><div class="card">${list.map(row).join('')}</div></div>`}
 function vHoy(){
@@ -344,12 +370,14 @@ function openCapture(pre=''){
    <button class="btn pri wide" id="csave" disabled>Guardar</button></div>`;
   document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
   const ta=$('cap');setTimeout(()=>ta.focus(),60);
-  const upd=()=>{draft=parseText(ta.value);$('prev').innerHTML=(draft.length?`<div class="xs" style="margin:0 2px">✨ Lo he entendido así:</div>`:'')+draft.map((t,i)=>`<div class="pv"><div class="tt">${t.prio?'<span class="flag">!</span>':''}${esc(t.title)}</div><div class="meta">${t.date?`<span>📅 ${nice(t.date)}${t.time?' · '+t.time:''}</span>`:'<span class="muted">sin fecha</span>'}${t.repeat?`<span>↻ ${REP[t.repeat]}</span>`:''}${t.tag?`<span class="tag" style="--c:${tagColor(t.tag)}">${esc(t.tag)}</span>`:''}</div>${t.sub?`<div class="subs">${t.sub.map(s=>`<span class="sub"><i></i><span>${esc(s.t)}</span></span>`).join('')}</div>`:''}</div>`).join('');
-    const b=$('csave');b.disabled=!draft.length;b.textContent=draft.length>1?`Guardar ${draft.length} tareas`:'Guardar'};
+  const ovr={};
+  const upd=()=>{draft=parseText(ta.value);draft.forEach(t=>{if(t.title in ovr){t.tag=ovr[t.title];t._m=1}});$('prev').innerHTML=(draft.length?`<div class="xs" style="margin:0 2px">✨ Lo he entendido así:</div>`:'')+draft.map((t,i)=>`<div class="pv"><div class="tt">${t.prio?'<span class="flag">!</span>':''}${esc(t.title)}</div><div class="meta">${t.date?`<span>📅 ${nice(t.date)}${t.time?' · '+t.time:''}</span>`:'<span class="muted">sin fecha</span>'}${t.repeat?`<span>↻ ${REP[t.repeat]}</span>`:''}<button class="tag tbtn${t.tag?'':' none'}" data-dt="${i}" style="--c:${tagColor(t.tag)}">${t.tag?esc(t.tag):'＋ etiqueta'} ▾</button></div>${t.sub?`<div class="subs">${t.sub.map(s=>`<span class="sub"><i></i><span>${esc(s.t)}</span></span>`).join('')}</div>`:''}</div>`).join('');
+    const b=$('csave');b.disabled=!draft.length;b.textContent=draft.length>1?`Guardar ${draft.length} tareas`:'Guardar';
+    $('prev').querySelectorAll('[data-dt]').forEach(el=>el.onclick=()=>{const d=draft[el.dataset.dt];pickTag(d.tag,v=>{ovr[d.title]=v;upd()})})};
   ta.oninput=upd;upd();
   const close=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),200)};
   $('cx').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
-  $('csave').onclick=()=>{const now=Date.now(),added=draft.map((t,i)=>({id:'t'+now.toString(36)+i,created:now+i,done:false,notes:'',...t}));S.tasks.push(...added);save();close();render();
+  $('csave').onclick=()=>{const now=Date.now();draft.forEach(t=>{if(t._m)learn(t.title,t.tag);delete t._m});const added=draft.map((t,i)=>({id:'t'+now.toString(36)+i,created:now+i,done:false,notes:'',...t}));S.tasks.push(...added);save();close();render();
     const dated=added.filter(t=>t.date);const msg=added.length>1?`${added.length} tareas apuntadas`:'Apuntado';
     if(dated.length)toast(msg,()=>downloadIcs(dated,dated.length>1?'recordatorios':dated[0].title),'📅 Al calendario');else toast(msg)};
   ta.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('csave').click()};
@@ -361,8 +389,7 @@ function openTask(id){
    <div class="shd"><b>Recordatorio</b><button class="ib" id="dx">✕</button></div>
    <input id="dT" class="big" value="${esc(t.title)}">
    <div class="two"><label>Día<input type="date" id="dD" value="${t.date||''}"></label><label>Hora<input type="time" id="dH" value="${t.time||''}"></label></div>
-   <div class="two"><label>Repetir<select id="dR"><option value="">No</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}"${t.repeat===k?' selected':''}>${v}</option>`).join('')}</select></label><label>Etiqueta<input id="dG" list="tags" value="${esc(t.tag||'')}" autocapitalize="off"></label></div>
-   <datalist id="tags">${[...new Set([...Object.keys(TAGC),...S.tasks.map(x=>x.tag).filter(Boolean)])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <div class="two"><label>Repetir<select id="dR"><option value="">No</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}"${t.repeat===k?' selected':''}>${v}</option>`).join('')}</select></label><label>Etiqueta<button type="button" class="tagsel" id="dG" data-v="${esc(t.tag||'')}" style="--c:${tagColor(t.tag)}">${t.tag?(TAGI[t.tag]||'🏷️')+' '+esc(t.tag):'Elegir…'} ▾</button></label></div>
    <label>Subtareas</label><div id="dS" class="sublist">${(t.sub||[]).map((s,i)=>`<div class="sl"><input type="checkbox" data-si="${i}"${s.d?' checked':''}><input class="slt" data-st="${i}" value="${esc(s.t)}"><button class="ib sm" data-sx="${i}">✕</button></div>`).join('')}<div class="sl"><span style="width:20px;text-align:center;color:var(--mute)">+</span><input class="slt" id="dSn" placeholder="Añadir subtarea"></div></div>
    <label class="chkl"><input type="checkbox" id="dP"${t.prio?' checked':''}> Importante</label>
    <label>Notas<textarea id="dN" rows="3">${esc(t.notes||'')}</textarea></label>
@@ -371,9 +398,10 @@ function openTask(id){
    <div class="rowb"><button class="btn danger" id="dDel">Eliminar</button><span class="sp"></span><button class="btn pri" id="dOk">Guardar</button></div></div>`;
   document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
   const close=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),200)};
-  const read=()=>{t.title=$('dT').value.trim()||t.title;t.date=$('dD').value||null;t.time=$('dH').value||null;t.repeat=$('dR').value||null;t.tag=$('dG').value.trim().toLowerCase()||null;t.prio=$('dP').checked;t.notes=$('dN').value;
+  const read=()=>{t.title=$('dT').value.trim()||t.title;t.date=$('dD').value||null;t.time=$('dH').value||null;t.repeat=$('dR').value||null;const ng=$('dG').dataset.v||null;if(ng!==(t.tag||null)&&ng)learn(t.title,ng);t.tag=ng;t.prio=$('dP').checked;t.notes=$('dN').value;
     const subs=[...ov.querySelectorAll('[data-st]')].map(el=>({t:el.value.trim(),d:ov.querySelector(`[data-si="${el.dataset.st}"]`).checked})).filter(s=>s.t);const nv=$('dSn').value.trim();if(nv)subs.push({t:nv,d:false});t.sub=subs.length?subs:undefined};
   ov.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{b.parentElement.remove()});
+  $('dG').onclick=()=>pickTag($('dG').dataset.v||null,v=>{const b=$('dG');b.dataset.v=v||'';b.style.setProperty('--c',tagColor(v));b.textContent=(v?(TAGI[v]||'🏷️')+' '+v:'Elegir…')+' ▾'});
   $('dSn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();read();save();close();openTask(t.id)}};
   $('dOrg').onclick=()=>{read();const n=organize(t);save();close();render();toast(n?(n>1?`Separado en ${n} tareas`:'Organizado en subtareas'):'Ya estaba organizado')};
   $('dx').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
@@ -401,6 +429,7 @@ function checkDue(){if(typeof Notification==='undefined'||Notification.permissio
 setInterval(checkDue,30000);
 /* ===== Acciones ===== */
 function toggle(id,el){const t=S.tasks.find(x=>x.id===id);if(!t)return;
+  const left=!t.done&&t.sub?t.sub.filter(s=>!s.d).length:0;if(left&&!confirm(`Quedan ${left} subtarea${left>1?'s':''} sin marcar. ¿Completar la tarea igualmente?`))return;
   if(!t.done&&t.repeat&&t.date){const nd=nextDate(t);el&&el.classList.add('done');setTimeout(()=>{t.date=nd;t.doneCount=(t.doneCount||0)+1;save();render();toast('Hecho · siguiente: '+nice(nd))},350);return}
   t.done=!t.done;t.doneAt=t.done?Date.now():null;if(el)el.classList.toggle('done',t.done);
   setTimeout(()=>{save();render();if(t.done)toast('¡Hecho! ✓',()=>{t.done=false;t.doneAt=null;save();render()})},t.done?380:0)}
@@ -422,6 +451,7 @@ function render(){
   document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(b.dataset.chk,b.closest('.task'))});
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTask(b.dataset.open));
   document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleSub(b.dataset.sub)});
+  document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=S.tasks.find(x=>x.id===b.dataset.tg);if(t)pickTag(t.tag,v=>{if(v)learn(t.title,v);t.tag=v;save();render();toast(v?'Etiqueta: '+v+' · aprendido':'Sin etiqueta')})});
   document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{calSel=b.dataset.day;render()});
   document.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m-1+ +b.dataset.cm,1);calM=ymd(d).slice(0,7);render()});
   document.querySelectorAll('[data-addday]').forEach(b=>b.onclick=()=>openCapture(fromYmd(b.dataset.addday).getDate()+' de '+MESL[fromYmd(b.dataset.addday).getMonth()]+' '));
